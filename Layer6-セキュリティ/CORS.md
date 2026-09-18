@@ -98,6 +98,8 @@ sequenceDiagram
 
 単純リクエストの条件を満たさない場合（`PUT`/`DELETE` メソッド、`Authorization` ヘッダ、`Content-Type: application/json` など）、ブラウザは本リクエストの前に `OPTIONS` リクエストを送信して許可を確認する。
 
+**なぜ「事前に」聞く必要があるのか** — 同一オリジンポリシーは「レスポンスを読ませない」防御だが、`DELETE /users/42` のような**副作用を伴うリクエストは、届いた時点で取り返しがつかない**。そのため CORS は、CORS 以前のブラウザでは送れなかった種類のリクエストについては、サーバーに到達させる前に同意を取る設計を選んだ。判定条件の全体像・`Max-Age` のブラウザ別上限・「`OPTIONS` が 401 になる」ミドルウェア順序の罠までは[[プリフライトリクエスト]]にまとめている。
+
 ```mermaid
 sequenceDiagram
     participant B as ブラウザ<br/>(app.example.com)
@@ -198,7 +200,7 @@ CORSはレスポンスの読み取りを制限するだけで、リクエスト�
 
 ### 5. 「プリフライト（OPTIONS）はすべてのリクエストで発生する」
 
-プリフライトは単純リクエストの条件を満たさない場合にのみ発生する。`GET` + 標準ヘッダのみの場合はプリフライトなしで直接送信される。逆に、`Content-Type: application/json` を使うだけでプリフライトが発生する — これが最もよくあるハマりポイント。
+プリフライトは単純リクエストの条件を満たさない場合にのみ発生する。`GET` + 標準ヘッダのみの場合はプリフライトなしで直接送信される。逆に、`Content-Type: application/json` を使うだけでプリフライトが発生する — これが最もよくあるハマりポイント（`<form>` が送れる `Content-Type` は 3 種類だけで、JSON はそこに含まれないため。詳細は[[プリフライトリクエスト]]）。
 
 ### 6. 「`Vary: Origin` ヘッダは付けなくてよい」
 
@@ -319,7 +321,7 @@ LLM生成コードで頻出する過剰設計・誤用パターン。レビュ�
 
 ## 具体例
 
-プリフライトキャッシュのブラウザ別上限・サブドメインワイルドカード・WebSocket での Origin 検証・iframe + postMessage・COOP/COEP/CORP との関係といった応用トピックは[[details/CORS]]にまとめている。以下は基本的なフレームワーク実装パターン。
+サブドメインワイルドカード・WebSocket での Origin 検証・iframe + postMessage・COOP/COEP/CORP との関係といった応用トピックは[[details/CORS]]に、プリフライト単体の深掘り（判定条件・キャッシュ・ミドルウェア順序）は[[プリフライトリクエスト]]にまとめている。以下は基本的なフレームワーク実装パターン。
 
 ### Express（Node.js）— CORSミドルウェアの手動実装
 
@@ -516,7 +518,8 @@ flowchart TD
 - MDN Web Docs: Cross-Origin Resource Sharing (CORS) — CORSの公式リファレンス
 - MDN Web Docs: Same-origin policy — 同一オリジンポリシーの詳細
 - web.dev: Cross-Origin Resource Sharing — 実践的な解説とベストプラクティス
-- [[details/CORS]] — プリフライトキャッシュのブラウザ別上限、サブドメインワイルドカード、WebSocket、iframe postMessage、COOP/COEP/CORP との関係などの応用トピック
+- [[プリフライトリクエスト]] — `OPTIONS` がなぜ本リクエストと別に飛ぶのか、単純リクエストの正確な判定条件、`Max-Age` のブラウザ別上限、ローカルネットワークアクセス制御が Local Network Access に置き換わった経緯
+- [[details/CORS]] — サブドメインワイルドカード、WebSocket、iframe postMessage、COOP/COEP/CORP との関係などの応用トピック
 
 ## 理解度セルフチェック
 
@@ -569,4 +572,5 @@ flowchart TD
 - 「CORSがCSRFを防ぐ」は誤り — CORSはレスポンス読み取りの制御、CSRFはリクエスト送信の悪用
 - `Content-Type: application/json` でプリフライトが飛ぶ — 最もよくあるハマりポイント
 - `Allow-Origin: *` と `Credentials: true` は併用不可 — Cookie認証では具体的なオリジンが必要
-- [[details/CORS]] に、プリフライトキャッシュ上限・WebSocket・COOP/COEP/CORP などの応用トピックがまとまっている
+- プリフライトが分離しているのは「副作用は届いた時点で取り消せない」から。詳細は[[プリフライトリクエスト]]
+- [[details/CORS]] に、WebSocket・iframe postMessage・COOP/COEP/CORP などの応用トピックがまとまっている
