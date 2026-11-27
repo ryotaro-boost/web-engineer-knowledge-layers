@@ -8,3 +8,7 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 情報処理安全確保支援士 教材 — IPA 問題の引用が混ざりやすい演習系は公開しない
+security/03_過去問演習/
+security/04_類題/
