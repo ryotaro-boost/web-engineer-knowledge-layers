@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01. OSI参照モデルとTCP/IP</title>
+<meta name="description" content="情報処理安全確保支援士 基礎テキスト 第01章。ネットワーク通信の層構造、MAC・IP・ポートの3つのアドレス、TCPとUDP、ARP、セキュリティプロトコルの層。">
+<style>
+:root{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#f0eee8;--ink:#1d2127;--muted:#5d6570;--line:#dddad1;
+  --accent:#2457a6;--accent-soft:#e7eefa;--accent-ink:#ffffff;
+  --must:#b4361b;--must-bg:#fdebe5;--und:#8a5d00;--und-bg:#fcf3d9;--ref:#5d6570;--ref-bg:#eceef1;
+  --ok:#1f7a4d;--ok-bg:#e4f3ea;--ng:#b4231b;--ng-bg:#fbe8e6;
+  --tip:#1f7a4d;--tip-bg:#e6f4ec;--info:#2457a6;--info-bg:#e8eef9;--warn:#9a5600;--warn-bg:#fcefd9;--note:#5d6570;--note-bg:#eef0f2;
+  --l7:#7a4cbd;--l6:#9479c4;--l5:#a994d0;--l4:#0f7a89;--l3:#2f6bc9;--l2:#2b8452;--l1:#687280;
+  --code-bg:#1f2530;--code-ink:#e6e9ef;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}}
+:root[data-theme="dark"]{
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;font-size:16px;line-height:1.85}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+p{margin:.75em 0}
+ul,ol{padding-left:1.4em}
+li{margin:.25em 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+:not(pre)>code{background:var(--surface-2);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+pre{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:.85rem;line-height:1.65;margin:1em 0}
+
+/* ---------- app bar ---------- */
+.appbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.appbar .in{max-width:820px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.appbar .ttl{flex:1;min-width:0;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .ttl span{color:var(--muted);font-weight:600;margin-right:6px}
+.segctl{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.segctl button{border:0;background:transparent;border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.segctl button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;width:34px;height:32px;cursor:pointer;font-size:.95rem;line-height:1;flex:none}
+.progress{height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.tocpanel{max-width:820px;margin:0 auto;padding:6px 12px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.tocpanel a{font-size:.8rem;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink)}
+.tocpanel[hidden]{display:none}
+
+/* ---------- page ---------- */
+.page{max-width:820px;margin:0 auto;padding:0 16px 80px}
+.hero{margin:18px 0 8px;padding:20px 18px 18px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--l1),var(--l2),var(--l3),var(--l4),var(--l5),var(--l6),var(--l7))}
+.hero .eyebrow{font-size:.78rem;color:var(--muted);margin:4px 0 0;letter-spacing:.04em}
+.hero h1{font-size:1.55rem;line-height:1.4;margin:.15em 0 .4em}
+.hero .one{font-size:1rem;margin:.6em 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0 0}
+.chip{font-size:.72rem;line-height:1.6;padding:1px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+h2{font-size:1.3rem;line-height:1.45;margin:2.4em 0 .7em;scroll-margin-top:70px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:.9rem}
+h3{font-size:1.08rem;line-height:1.5;margin:1.9em 0 .5em;padding-left:.6em;border-left:4px solid var(--accent);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h4{font-size:.95rem;margin:1.4em 0 .4em}
+.badge{display:inline-block;font-size:.7rem;font-weight:800;line-height:1.7;padding:0 8px;border-radius:6px;white-space:nowrap;vertical-align:middle}
+.badge.must{color:var(--must);background:var(--must-bg)}
+.badge.und{color:var(--und);background:var(--und-bg)}
+.badge.ref{color:var(--ref);background:var(--ref-bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1em 0;box-shadow:var(--shadow)}
+.callout{border-radius:12px;padding:11px 14px;margin:1em 0}
+.callout>.ct{font-weight:800;font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.callout>:last-child{margin-bottom:0}
+.callout p{margin:.35em 0}
+.callout.tip{background:var(--tip-bg)}.callout.tip>.ct{color:var(--tip)}
+.callout.info{background:var(--info-bg)}.callout.info>.ct{color:var(--info)}
+.callout.warn{background:var(--warn-bg)}.callout.warn>.ct{color:var(--warn)}
+.callout.note{background:var(--note-bg)}.callout.note>.ct{color:var(--note)}
+details.gloss{background:var(--info-bg);border-radius:12px;margin:1em 0}
+details.gloss>summary{cursor:pointer;padding:9px 14px;font-weight:800;font-size:.85rem;color:var(--info);list-style:none}
+details.gloss>summary::-webkit-details-marker{display:none}
+details.gloss>summary::before{content:"＋ ";}
+details.gloss[open]>summary::before{content:"－ ";}
+details.gloss dl{margin:0;padding:0 14px 10px}
+details.gloss dt{font-weight:700;margin-top:.4em}
+details.gloss dd{margin:0 0 0 1em;font-size:.93rem}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.6}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.nw{white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;white-space:nowrap}
+.lchip{display:inline-block;color:#fff;font-size:.7rem;font-weight:800;padding:1px 7px;border-radius:6px;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini .mh{font-weight:800;font-size:.9rem;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mini p{margin:.3em 0;font-size:.92rem}
+.muted{color:var(--muted)}
+.small{font-size:.84rem}
+.key3{display:grid;gap:8px;margin:1em 0;counter-reset:k}
+.key3 div{counter-increment:k;background:var(--must-bg);border-radius:12px;padding:10px 14px 10px 48px;position:relative;font-size:.95rem}
+.key3 div::before{content:counter(k);position:absolute;left:14px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--must);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.freq{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.freq i{width:8px;height:8px;border-radius:2px;background:var(--line)}
+.freq i.on{background:var(--accent)}
+
+/* filter by level */
+body[data-filter="2"] [data-lv="1"]{display:none!important}
+body[data-filter="3"] [data-lv="1"],body[data-filter="3"] [data-lv="2"]{display:none!important}
+.filternote{font-size:.8rem;color:var(--muted);text-align:center;margin:.4em 0 0}
+
+/* ---------- interactive common ---------- */
+.ix{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:1.1em 0;box-shadow:var(--shadow)}
+.ix .ixh{font-size:.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;letter-spacing:.03em}
+.ix .ixh::before{content:"▶ 操作してみる  ";}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 12px;font-size:.84rem;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.counter{font-size:.8rem;color:var(--muted);margin-left:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.bad[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:#fff}
+
+/* layer explorer */
+.lx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+@media (max-width:640px){.lx{grid-template-columns:1fr}}
+.lstack{display:flex;flex-direction:column;gap:4px}
+.lbtn{border:0;border-radius:9px;color:#fff;text-align:left;padding:7px 10px;font-size:.84rem;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;opacity:.82;transition:transform .12s,opacity .12s}
+.lbtn small{font-weight:600;opacity:.9;font-size:.7rem}
+.lbtn[aria-pressed="true"]{opacity:1;transform:translateX(6px);box-shadow:0 0 0 3px var(--surface),0 0 0 5px currentColor}
+.ldetail{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:.9rem}
+.ldetail h5{margin:0 0 6px;font-size:1rem}
+.ldetail dl{margin:0}
+.ldetail dt{font-size:.74rem;font-weight:800;color:var(--muted);margin-top:8px}
+.ldetail dd{margin:0}
+
+/* TCP/IP mapping grid */
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.layers .lh{font-size:.76rem;font-weight:800;color:var(--muted);text-align:center}
+.lc{color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.84rem;line-height:1.45;display:flex;flex-direction:column;justify-content:center}
+.lc small{font-weight:500;font-size:.72rem;opacity:.92}
+
+/* encapsulation stepper */
+.enc-layers{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.enc-layers div{font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:8px;background:var(--surface-2);color:var(--muted)}
+.enc-layers div.on{background:var(--accent);color:var(--accent-ink)}
+.pkt{display:flex;flex-wrap:wrap;gap:3px;min-height:44px;align-items:stretch}
+.pkt span{color:#fff;font-size:.78rem;font-weight:800;padding:8px 9px;border-radius:7px;display:flex;align-items:center;animation:pop .25s ease}
+.pkt span.data{flex:1 1 110px;background:var(--l7)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.enc-name{margin-top:10px;font-size:.92rem}
+.enc-name b{display:inline-block;background:var(--accent-soft);color:var(--accent);padding:0 10px;border-radius:8px}
+
+/* hop stepper */
+.hopnodes{display:flex;align-items:center;gap:4px;margin-bottom:12px}
+.hopnodes .hn{flex:none;background:var(--surface-2);border:2px solid var(--line);border-radius:10px;padding:5px 8px;font-size:.76rem;font-weight:800;text-align:center;min-width:56px}
+.hopnodes .hl{flex:1;height:4px;background:var(--line);border-radius:2px;position:relative}
+.hopnodes .hl.on{background:var(--accent)}
+.hopnodes .hl.on::after{content:"";position:absolute;right:-2px;top:-5px;border-left:9px solid var(--accent);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.hopnodes .hn.on{border-color:var(--accent)}
+.frame{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.88rem;background:var(--surface-2);border-radius:12px;padding:10px 14px}
+.frame .k{color:var(--muted);font-weight:700;font-size:.78rem;align-self:center}
+.frame .v{font-weight:800}
+.frame .v.mac{color:var(--must)}
+.frame .v.ip{color:var(--l3)}
+.flash{animation:flash .7s ease}
+@keyframes flash{0%{background:var(--must-bg)}100%{background:transparent}}
+
+/* sequence stepper */
+.shead{display:grid;gap:4px;margin-bottom:4px}
+.sactor{background:var(--accent);color:var(--accent-ink);font-size:.74rem;font-weight:800;text-align:center;padding:5px 4px;border-radius:8px;line-height:1.3}
+.sactor.bad{background:var(--ng);color:#fff}
+.slanes{position:relative;min-height:40px;padding:6px 0 4px}
+.sline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
+.srow{position:relative;padding:6px 0 10px;animation:pop .25s ease}
+.slab{text-align:center;font-size:.84rem;line-height:1.4;position:relative;z-index:1}
+.slab b{background:var(--surface);padding:0 6px;border-radius:6px}
+.stag{display:inline-block;font-size:.66rem;font-weight:800;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:0 5px;margin-right:4px;vertical-align:middle}
+.strack{position:relative;height:12px}
+.sarrow{position:absolute;top:5px;height:2px;background:var(--accent)}
+.sarrow.r::after{content:"";position:absolute;right:-3px;top:-5px;border-left:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.sarrow.l::after{content:"";position:absolute;left:-3px;top:-5px;border-right:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.sarrow.bc{background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px)}
+.sarrow.bc::after{content:"";position:absolute;right:-3px;top:-5px;border-left:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.srow.bad .sarrow{background:var(--ng)}
+.srow.bad .sarrow.r::after,.srow.bad .sarrow.bc::after{border-left-color:var(--ng)}
+.srow.bad .sarrow.l::after{border-right-color:var(--ng)}
+.srow.bad .slab b{color:var(--ng)}
+.sdesc{text-align:center;font-size:.76rem;color:var(--muted);line-height:1.45;position:relative;z-index:1;margin:2px 8%}
+.sdesc span{background:var(--surface);padding:0 4px}
+.snote-in{position:relative;z-index:1;margin:0 6%;text-align:center;font-size:.8rem;font-weight:800;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:5px 8px}
+.srow.bad .snote-in{background:var(--ng-bg);color:var(--ng)}
+.srow.cur .slab b{outline:2px solid var(--accent);outline-offset:1px}
+.srow.bad.cur .slab b{outline-color:var(--ng)}
+.sinfo{margin-top:6px;font-size:.88rem;background:var(--surface-2);border-radius:10px;padding:8px 12px;min-height:2.6em}
+
+/* port drill */
+.drill .dq{font-size:1.05rem;font-weight:800;text-align:center;margin:6px 0 10px}
+.drill .dq .big{display:block;font-size:2rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);line-height:1.3}
+.drill .dopts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;font-size:.88rem;font-weight:700;cursor:pointer;text-align:left;line-height:1.45}
+.opt:hover{border-color:var(--accent)}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.opt.ng{background:var(--ng-bg);border-color:var(--ng);color:var(--ng)}
+.opt:disabled{cursor:default}
+.drill .dres{text-align:center;font-weight:800;margin-top:8px;min-height:1.5em}
+.drill .dres.ok{color:var(--ok)}.drill .dres.ng{color:var(--ng)}
+
+/* protocol map */
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:800;cursor:pointer}
+.pchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pmapbox{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:12px}
+@media (max-width:640px){.pmapbox{grid-template-columns:1fr}}
+.pstack{display:flex;flex-direction:column;gap:3px}
+.pstack div{font-size:.76rem;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--surface-2);color:var(--muted);transition:all .15s}
+.pstack div.gap{padding:0 10px;height:6px;background:transparent}
+.pstack div.on{color:#fff;transform:scale(1.03)}
+.pstack div.gap.on{height:auto;padding:4px 10px;background:var(--l4);outline:2px dashed var(--l4);outline-offset:2px;background:color-mix(in srgb,var(--l4) 70%,var(--l7))}
+.pdetail{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.pdetail dt{font-size:.74rem;font-weight:800;color:var(--muted);margin-top:6px}
+.pdetail dd{margin:0}
+
+/* quiz */
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1.4em 0;box-shadow:var(--shadow)}
+.quiz .qh{display:flex;gap:8px;align-items:baseline}
+.quiz .qn{flex:none;font-weight:900;color:var(--accent)}
+.quiz .qopts{display:grid;gap:6px;margin-top:10px}
+.quiz .opt b{display:inline-block;width:1.6em;color:var(--accent)}
+.quiz .opt.ok b,.quiz .opt.ng b{color:inherit}
+.qres{margin-top:10px;font-weight:900;font-size:.95rem}
+.qres.ok{color:var(--ok)}.qres.ng{color:var(--ng)}
+.qexp{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:.93rem}
+.qexp[hidden],.qres[hidden]{display:none}
+.quiz textarea{width:100%;min-height:84px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem;background:var(--surface-2);color:var(--ink);resize:vertical}
+.quiz .whint{font-size:.78rem;color:var(--muted)}
+.ansbox{background:var(--ok-bg);border-radius:10px;padding:8px 12px;margin:.6em 0;font-weight:700}
+
+/* flip (trap) cards */
+.flips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.flips{grid-template-columns:1fr}}
+details.flip{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.flip>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem}
+details.flip>summary::-webkit-details-marker{display:none}
+details.flip>summary::after{content:"タップで答え";display:block;font-size:.7rem;color:var(--muted);font-weight:700}
+details.flip[open]>summary::after{content:"";}
+details.flip .fb{padding:0 14px 12px;font-size:.9rem}
+details.flip .fb .mem{display:inline-block;margin-top:4px;background:var(--accent-soft);color:var(--accent);font-weight:800;border-radius:8px;padding:0 8px;font-size:.82rem}
+
+/* checklist */
+.ck{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1em 0;overflow:hidden}
+.ck .ckh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-2);font-weight:800;font-size:.9rem}
+.ck .ckh .cnt{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.ck .bar{height:4px;background:var(--line)}
+.ck .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.ck ul{list-style:none;margin:0;padding:0}
+.ck li{margin:0;border-top:1px solid var(--line)}
+.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;cursor:pointer;font-size:.92rem}
+.ck input{margin-top:.42em;width:18px;height:18px;flex:none;accent-color:var(--ok)}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.navfoot{display:flex;justify-content:space-between;gap:10px;margin-top:3em;padding-top:1em;border-top:1px solid var(--line);font-size:.9rem}
+.navfoot a{font-weight:800;text-decoration:none}
+noscript .callout{margin:10px}
+.breakpt{display:flex;align-items:center;gap:10px;margin:2.6em 0 0;color:var(--muted);font-size:.8rem;font-weight:800;text-align:center}
+.breakpt::before,.breakpt::after{content:"";flex:1;height:1px;background:var(--line)}
+/* ---------- study log ---------- */
+.slog{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:.8rem}
+.slog b{font-weight:800}
+.slog .tipline{flex-basis:100%;color:var(--muted);font-size:.78rem;line-height:1.5}
+/* mini quiz */
+.quiz.mini{padding:10px 14px;margin:1.3em 0;border-left:5px solid var(--und);box-shadow:none}
+.quiz.mini .qn{color:var(--und);font-size:.8rem}
+.quiz.mini .qopts{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+/* recall checklist */
+.ck details.ka{margin:0 14px 8px 42px}
+.ck details.ka>summary{cursor:pointer;font-size:.76rem;font-weight:800;color:var(--accent);list-style:none;display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 10px}
+.ck details.ka>summary::-webkit-details-marker{display:none}
+.ck details.ka[open]>summary{background:var(--accent-soft)}
+.ck details.ka .kb{font-size:.88rem;background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-top:4px;line-height:1.65}
+.ck label{padding-bottom:4px}
+/* rubric */
+ul.rubric{list-style:none;padding:0;margin:.4em 0}
+ul.rubric li{margin:.2em 0}
+ul.rubric label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer}
+ul.rubric input{margin-top:.45em;accent-color:var(--ok);flex:none}
+.rbres{font-weight:800;font-size:.85rem;color:var(--ok)}
+/* summary sheet */
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.sheet{grid-template-columns:1fr}}
+.sheet .sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;line-height:1.6}
+.sheet .sc h5{margin:0 0 6px;font-size:.85rem;color:var(--accent)}
+.sheet .sc.wide{grid-column:1/-1}
+.sheet .sc p{margin:.2em 0}
+.sheet .row7{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center}
+.sheet .row7 .lchip{text-align:center}
+/* predict */
+.pred .pq2{font-weight:800;margin-bottom:6px}
+.pred .popts{display:flex;flex-wrap:wrap;gap:6px}
+.pred .opt{padding:5px 10px}
+.predtoggle{font-size:.76rem;display:flex;gap:5px;align-items:center;color:var(--muted);cursor:pointer}
+/* ordering game */
+.ord .pool{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.ord .pool button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-weight:700;font-size:.84rem;cursor:pointer}
+.ord .pool button.shake{animation:shake .3s;border-color:var(--ng);color:var(--ng)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ord .built{display:flex;flex-direction:column-reverse;gap:3px;min-height:34px;background:var(--surface-2);border-radius:10px;padding:4px}
+.ord .built div{color:#fff;border-radius:8px;padding:5px 10px;font-size:.84rem;font-weight:700;animation:pop .25s ease}
+.ord .built .ph{color:var(--muted);background:transparent;font-weight:600;text-align:center}
+.ord .ores{font-weight:800;margin-top:6px;min-height:1.4em}
+.drill .weak{font-size:.78rem;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body data-filter="1">
+
+<header class="appbar">
+  <div class="in">
+    <div class="ttl"><span>01</span>OSI参照モデルとTCP/IP</div>
+    <div class="segctl" role="group" aria-label="覚える度で絞り込む">
+      <button class="fbtn" data-f="1" aria-pressed="true">全部</button>
+      <button class="fbtn" data-f="2" aria-pressed="false">★★以上</button>
+      <button class="fbtn" data-f="3" aria-pressed="false">★★★</button>
+    </div>
+    <button class="iconbtn" id="tocBtn" aria-expanded="false" aria-label="目次">☰</button>
+    <button class="iconbtn" id="themeBtn" aria-label="ライト・ダーク切り替え">◐</button>
+  </div>
+  <div class="tocpanel" id="tocPanel" hidden></div>
+  <div class="progress"><i id="progress"></i></div>
+</header>
+
+<main class="page">
+<noscript><div class="callout warn"><div class="ct">JavaScript が無効です</div><p>本文は読めますが、図の操作・確認問題の採点・チェックリストの保存は動きません。ビューアの設定で JavaScript を有効にしてください。</p></div></noscript>
+
+<section class="hero">
+  <p class="eyebrow">情報処理安全確保支援士 基礎テキスト ／ 1か月目：ネットワーク</p>
+  <h1>01. OSI参照モデルとTCP/IP</h1>
+  <p class="one">ネットワーク通信は「層（レイヤー）」に分けて考える。各層は自分の担当（隣の機器に届ける、遠くの機器に届ける、正しいアプリに届ける…）だけをこなし、上下の層とはヘッダを付け外しして受け渡す。この地図を持っていると、<strong>攻撃も防御も「どの層の話か」で整理できる</strong>。</p>
+  <div class="chips">
+    <span class="chip">通読 約70分</span><span class="chip">重要度 高</span>
+    <span class="chip">A-1 16 ネットワーク</span><span class="chip">A-2 16-2 / 16-3</span><span class="chip">B 3-5</span>
+  </div>
+</section>
+<div class="slog" id="slog"></div>
+
+<div class="callout note">
+  <div class="ct">この章の読み方</div>
+  <p><span class="badge must">★★★ 暗記</span> 試験で直接問われる。そのまま覚える　<span class="badge und">★★ 理解</span> 仕組みを説明できれば解ける　<span class="badge ref">★ 参考</span> 覚えなくてよい</p>
+  <p>上のバーの <strong>「★★以上」</strong>を押すと ★ 参考 の部分が隠れる。1周目はこれで読むとよい。復習のときは <strong>「★★★」</strong>で暗記事項だけに絞れる。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="web">Web開発で言うと</h2>
+<p>フロントエンドで次の1行を書いたとする。</p>
+<pre><code>const res = await fetch("https://api.example.com/users");</code></pre>
+<p>アプリのコードが気にしているのは「URL と、返ってくる JSON」だけだ。しかしこの1行の裏では、少なくとも次のことが起きている。<strong>太字の2つがこの章の主題</strong>である。</p>
+<div class="grid2">
+  <div class="mini"><div class="mh">① 名前を IP アドレスに変換</div><p class="muted">DNS（第03章）</p></div>
+  <div class="mini" style="border-color:var(--accent)"><div class="mh">② サーバと TCP の接続を確立</div><p><strong>この章</strong></p></div>
+  <div class="mini"><div class="mh">③ TLS で暗号化の準備</div><p class="muted">第09章</p></div>
+  <div class="mini"><div class="mh">④ HTTP リクエストとレスポンス</div><p class="muted">第04章</p></div>
+</div>
+<div class="mini" style="margin-top:10px;border-color:var(--accent)"><div class="mh">⑤ その間ずっと、パケットは何台もの機器に中継されて届く</div><p>家のルータ、プロバイダ、クラウドのロードバランサー… <strong>この章</strong></p></div>
+
+<p>もう1つ、実務で見たことがあるはずの例を挙げる。クラウドでは、機能によって「見ている情報」が違う。</p>
+<div class="grid3">
+  <div class="mini"><div class="mh"><span class="lchip" style="background:var(--l3)">L3</span><span class="lchip" style="background:var(--l4)">L4</span></div><p><strong>セキュリティグループ / ネットワーク ACL</strong></p><p class="muted">IP アドレスとポート番号を見る</p></div>
+  <div class="mini"><div class="mh"><span class="lchip" style="background:var(--l4)">L4</span></div><p><strong>NLB</strong>（Network Load Balancer）</p><p class="muted">IP アドレスとポート番号を見る</p></div>
+  <div class="mini"><div class="mh"><span class="lchip" style="background:var(--l7)">L7</span></div><p><strong>ALB</strong>（Application Load Balancer）、<strong>WAF</strong></p><p class="muted">URL のパス、HTTP ヘッダ、Cookie まで見る</p></div>
+</div>
+<p>「NLB では URL のパスで振り分けられない」のは、NLB が L4 までしか見ていないからだ。<strong>どの層の情報を見ている機器なのかが分かれば、その機器にできることとできないことが分かる。</strong>この感覚が、科目B のネットワーク構成図を読むときの武器になる。</p>
+<div class="callout note" data-lv="1"><div class="ct">たとえの限界 <span class="badge ref">★ 参考</span></div><p>AWS の用語そのものは試験に出ない。試験では「パケットフィルタリング型ファイアウォール」「L2 スイッチ」「ロードバランサー」など、製品に依存しない一般的な名前で問われる。</p></div>
+
+<!-- ============================================================ -->
+<h2 id="pos">試験での位置づけ</h2>
+<div class="grid3">
+  <div class="mini"><div class="mh">科目A-1 <span class="freq"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><p>OSI の各層の役割、TCP と UDP の違い、ネットワーク機器と層の対応</p></div>
+  <div class="mini"><div class="mh">科目A-2 <span class="freq"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><p>セキュリティプロトコルが動く層（IPsec、TLS など）、ARP スプーフィング、ポート番号</p></div>
+  <div class="mini"><div class="mh">科目B <span class="muted small">前提として必須</span></div><p>直接は問われにくいが、<strong>構成図・ファイアウォールのルール表・通信ログを読む前提知識</strong>として毎回必要</p></div>
+</div>
+<p class="small muted">※ 頻度は旧制度の出題傾向から見た目安。新制度の出題実績はまだない。</p>
+<h4>これだけは覚える3つ</h4>
+<div class="key3">
+  <div><strong>OSI 7層の名前と順番</strong>、各層で動く代表的なプロトコルと機器</div>
+  <div><strong>3種類のアドレス</strong>: MAC アドレス（L2・隣まで）、IP アドレス（L3・最終目的地まで）、ポート番号（L4・どのアプリか）</div>
+  <div><strong>TCP と UDP の違い</strong>、および主要なポート番号</div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s1"><span class="no">1</span>なぜ層に分けるのか <span class="badge und">★★ 理解</span></h2>
+<p>通信には「電気信号を送る」「隣の機器に渡す」「遠くの機器まで中継する」「取りこぼしたら再送する」「アプリのデータを解釈する」など、多くの仕事がある。これを1つの仕組みで全部やろうとすると、Wi-Fi を有線 LAN に変えただけでアプリまで作り直しになる。</p>
+<p>そこで仕事を層に分け、<strong>各層は真下の層のサービスを使い、真上の層にサービスを提供する</strong>という約束にした。こうすると、ある層の中身を差し替えても他の層は影響を受けない。Wi-Fi でも有線でも同じ HTTP が動くのはこのためだ。</p>
+<div class="callout tip"><div class="ct">Web 開発の設計と同じ発想</div><p>Controller → Service → Repository と責務を分け、DB を MySQL から PostgreSQL に変えても Controller を書き換えずに済むようにする。ネットワークの層構造も「関心の分離」の一種と考えると分かりやすい。</p></div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s2"><span class="no">2</span>OSI参照モデルの7層 <span class="badge must">★★★ 暗記</span></h2>
+<p>OSI 参照モデル（Open Systems Interconnection reference model）は、ISO が定めた<strong>通信機能を7つの層に分けた「説明用の地図」</strong>である。実際のインターネットは次節の TCP/IP で動いているが、「L2 スイッチ」「L7 ロードバランサー」のように、<strong>層の番号を呼ぶときは OSI の番号を使う</strong>のが業界の慣習になっている。</p>
+
+<div class="ix">
+  <div class="ixh">層をタップすると、役割・プロトコル・機器・セキュリティとの関係が出る</div>
+  <div class="lx" id="layerExplorer">
+    <div class="lstack" id="lstack"></div>
+    <div class="ldetail" id="ldetail"></div>
+  </div>
+</div>
+
+<div class="ix ord" id="order">
+  <div class="ixh">7つの層を、L1（一番下）から順にタップして積み上げる</div>
+  <div class="built" id="ordBuilt"></div>
+  <div class="pool" id="ordPool"></div>
+  <div class="ores" id="ordRes"></div>
+  <div class="ctl"><button class="btn" id="ordReset">やり直す</button><span class="counter" id="ordBest"></span></div>
+</div>
+
+<div class="callout tip"><div class="ct">順番の覚え方</div><p>下から「<strong>物・デ・ネ・ト・セ・プ・ア</strong>」。語呂合わせが苦手なら、<strong>L2・L3・L4・L7 の4つだけ</strong>を確実に覚えるのが先。この4つが試験と実務のほとんどを占める。</p></div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>プロトコル</dt><dd>通信の約束ごと。「最初にこう挨拶して、データはこの形式で送る」という取り決め。</dd>
+  <dt>ルーティング</dt><dd>パケットを最終目的地に届けるため、次にどの機器へ渡すかを決めること。</dd>
+  <dt>L2 / L3 …</dt><dd>Layer 2 / Layer 3 の略。「L3 スイッチ」は「L3 の情報（IP アドレス）まで見て転送できるスイッチ」の意味。</dd>
+</dl></details>
+<div class="callout note" data-lv="1"><div class="ct">L5・L6 について <span class="badge ref">★ 参考</span></div><p>現実のプロトコルでは、L5〜L7 の役割はまとめてアプリケーション側で実装されることが多い。そのため L5・L6 だけを狙った出題は少ない傾向にある。名前と順番だけ押さえればよい。</p></div>
+<div class="callout note" data-lv="1"><div class="ct">ARP の層について <span class="badge ref">★ 参考</span></div><p>ARP は IP アドレスと MAC アドレスの橋渡しをするため、参考書によってはネットワーク層（インターネット層）に分類されていることもある。IPA のシラバス（案）Ver.0.1 では<strong>データリンク層のプロトコル</strong>として挙げられているので、この教材もそれに従う。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>ルータが転送先を決めるのに使う「宛先 IP アドレス」は、どの層の情報か。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>L2 データリンク層</button><button class="opt" data-k="イ"><b>イ</b>L3 ネットワーク層</button><button class="opt" data-k="ウ"><b>ウ</b>L4 トランスポート層</button><button class="opt" data-k="エ"><b>エ</b>L7 アプリケーション層</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>IP アドレスは L3（ネットワーク層）の情報。ルータは L3 の機器なので、IP アドレスを見て「最終目的地までの次の中継先」を決める。L2 の MAC アドレスで判断するのは L2 スイッチ。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s3"><span class="no">3</span>TCP/IPモデルの4層と、OSIとの対応 <span class="badge must">★★★ 暗記</span></h2>
+<p>インターネットで実際に使われているのは、TCP/IP というプロトコル群である。こちらは4層で考える。左右で同じ高さにある層どうしが対応している。</p>
+<div class="card">
+  <div class="layers">
+    <div class="lh" style="grid-column:1;grid-row:1">OSI参照モデル（7層）</div>
+    <div class="lh" style="grid-column:2;grid-row:1">TCP/IPモデル（4層）</div>
+    <div class="lc" style="grid-column:1;grid-row:2;background:var(--l7)">L7 アプリケーション層</div>
+    <div class="lc" style="grid-column:1;grid-row:3;background:var(--l6)">L6 プレゼンテーション層</div>
+    <div class="lc" style="grid-column:1;grid-row:4;background:var(--l5)">L5 セッション層</div>
+    <div class="lc" style="grid-column:1;grid-row:5;background:var(--l4)">L4 トランスポート層</div>
+    <div class="lc" style="grid-column:1;grid-row:6;background:var(--l3)">L3 ネットワーク層</div>
+    <div class="lc" style="grid-column:1;grid-row:7;background:var(--l2)">L2 データリンク層</div>
+    <div class="lc" style="grid-column:1;grid-row:8;background:var(--l1)">L1 物理層</div>
+    <div class="lc" style="grid-column:2;grid-row:2 / span 3;background:var(--l7)">アプリケーション層<small>HTTP・DNS・SMTP・SSH</small></div>
+    <div class="lc" style="grid-column:2;grid-row:5;background:var(--l4)">トランスポート層<small>TCP・UDP</small></div>
+    <div class="lc" style="grid-column:2;grid-row:6;background:var(--l3)">インターネット層<small>IP・ICMP</small></div>
+    <div class="lc" style="grid-column:2;grid-row:7 / span 2;background:var(--l2)">ネットワークインタフェース層<small>イーサネット・無線LAN・ARP（リンク層とも呼ぶ）</small></div>
+  </div>
+</div>
+<div class="callout note" data-lv="1"><div class="ct">4層か5層か <span class="badge ref">★ 参考</span></div><p>参考書によっては、ネットワークインタフェース層を「物理層」と「データリンク層」に分けて5層で説明するものもある。どちらも間違いではない。試験では「TCP/IP の○○層は OSI のどの層に当たるか」が分かればよい。</p></div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s4"><span class="no">4</span>カプセル化: 層ごとにヘッダを付けていく <span class="badge und">★★ 理解</span></h2>
+<p>送信側では、上の層から下の層へデータが渡るたびに、<strong>その層の担当者が読むためのヘッダ（荷札）</strong>が先頭に付く。これをカプセル化（encapsulation）という。受信側では逆に、下の層から順にヘッダを外して上に渡す。</p>
+<div class="ix" id="encap">
+  <div class="ixh">「下の層へ」で送信側の動き、「上の層へ」で受信側の動きを見る</div>
+  <div class="enc-layers" id="encLayers"></div>
+  <div class="pkt" id="encPkt"></div>
+  <div class="enc-name" id="encName"></div>
+  <div class="ctl">
+    <button class="btn" id="encUp">▲ 上の層へ（外す）</button>
+    <button class="btn pri" id="encDown">▼ 下の層へ（付ける）</button>
+  </div>
+</div>
+<div class="tw"><table>
+  <tr><th>層</th><th>データのかたまりの呼び名 <span class="badge und">★★</span></th><th>ヘッダの主な中身</th></tr>
+  <tr><td>トランスポート層</td><td><strong>セグメント</strong>（TCP）/ データグラム（UDP）</td><td>送信元・宛先のポート番号、シーケンス番号（TCP）</td></tr>
+  <tr><td>ネットワーク層</td><td><strong>パケット</strong></td><td>送信元・宛先の IP アドレス、TTL</td></tr>
+  <tr><td>データリンク層</td><td><strong>フレーム</strong></td><td>送信元・宛先の MAC アドレス</td></tr>
+</table></div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>ヘッダ</dt><dd>データの先頭に付ける制御情報。HTTP ヘッダと同じ発想で、各層にそれぞれのヘッダがある。</dd>
+  <dt>FCS（Frame Check Sequence）</dt><dd>フレームの末尾に付く誤り検出用の値。途中で信号が壊れていないかを受信側が確かめる。</dd>
+  <dt>TTL（Time To Live）</dt><dd>パケットが通過できるルータの残り台数。ルータを1台通るごとに1減り、0 になると捨てられる。経路が輪になっても、パケットが永遠に回り続けないための仕組み。</dd>
+</dl></details>
+<div class="callout warn"><div class="ct">セキュリティとの関係 <span class="badge und">★★</span></div><p>機器がどの層のヘッダまで読むかで、検査できる範囲が決まる。パケットフィルタリング型ファイアウォールは IP ヘッダと TCP/UDP ヘッダ（L3/L4）しか見ないので、HTTP の中身に紛れ込んだ攻撃（SQL インジェクションなど）は検知できない。それを見るのが L7 で動く WAF である（第06章）。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>IP ヘッダまで付いたデータのかたまりを何と呼ぶか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>セグメント</button><button class="opt" data-k="イ"><b>イ</b>パケット</button><button class="opt" data-k="ウ"><b>ウ</b>フレーム</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>TCP ヘッダまで＝セグメント（L4）、IP ヘッダまで＝パケット（L3）、イーサネットヘッダまで＝フレーム（L2）。下の層ほど外側にヘッダが付く。</p></div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s5"><span class="no">5</span>3種類のアドレス: MAC・IP・ポート <span class="badge must">★★★ 暗記</span></h2>
+<p>通信には「誰に届けるか」を表すアドレスが層ごとに3種類ある。<strong>この3つの役割の違いは、この章で最も大事なポイント</strong>である。</p>
+<div class="grid3">
+  <div class="mini" style="border-top:4px solid var(--l2)"><div class="mh"><span class="lchip" style="background:var(--l2)">L2</span>MAC アドレス</div><p>ネットワーク機器（NIC）そのもの</p><p class="muted small">48ビット　<code>00:1A:2B:3C:4D:5E</code></p><p><strong>同じネットワーク内の隣の機器まで</strong></p></div>
+  <div class="mini" style="border-top:4px solid var(--l3)"><div class="mh"><span class="lchip" style="background:var(--l3)">L3</span>IP アドレス</div><p>ネットワーク上の住所</p><p class="muted small">IPv4 は32ビット　<code>192.0.2.10</code></p><p><strong>最終目的地まで</strong>（ルータを越える）</p></div>
+  <div class="mini" style="border-top:4px solid var(--l4)"><div class="mh"><span class="lchip" style="background:var(--l4)">L4</span>ポート番号</div><p>その機器の中のどのアプリ（プロセス）か</p><p class="muted small">16ビット　0〜65535</p><p><strong>機器の中</strong></p></div>
+</div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>NIC（Network Interface Card）</dt><dd>PC やサーバについているネットワークの差込口・無線チップ。MAC アドレスは製造時に NIC ごとに割り当てられる。</dd>
+  <dt>ビット</dt><dd>0 か 1 の1桁。IP アドレスの計算は第02章で扱うので、ここでは「長さの違い」だけ見ればよい。</dd>
+</dl></details>
+<div class="callout warn" data-lv="2"><div class="ct">MAC アドレスは偽装できる <span class="badge und">★★ 理解</span></div><p>MAC アドレスは製造時に割り当てられるが、OS の設定で簡単に変更できる。スマートフォンや PC には、プライバシー保護のために Wi-Fi ごとにランダムな MAC アドレスを使う機能もある。そのため、<strong>「登録した MAC アドレスの端末だけ接続を許可する」MAC アドレスフィルタリングは、単独では不正接続の対策として弱い</strong>。確実に端末や利用者を確かめるには IEEE 802.1X などの認証を使う（第06章）。</p></div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>「同じネットワーク内の隣の機器まで」届けるために使うアドレスはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>MAC アドレス</button><button class="opt" data-k="イ"><b>イ</b>IP アドレス</button><button class="opt" data-k="ウ"><b>ウ</b>ポート番号</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>MAC アドレス（L2）は隣まで、IP アドレス（L3）は最終目的地まで、ポート番号（L4）は機器の中のどのアプリか。「隣・遠く・中」と覚える。</p></div>
+</div>
+
+<section data-lv="2">
+<h3>ホップごとに変わる MAC、変わらない IP <span class="badge und">★★ 理解</span></h3>
+<p>インターネットの向こうのサーバへパケットを送るとき、<strong>IP アドレスは出発から到着まで変わらない</strong>が、<strong>MAC アドレスはルータを1台越えるたびに付け替えられる</strong>。ルータは受け取ったフレームの L2 ヘッダを捨て、次の区間用の L2 ヘッダを付け直して送り出すからだ。</p>
+<div class="ix" id="hop">
+  <div class="ixh">「次の区間へ」を押して、ヘッダのどこが書き換わるかを見る</div>
+  <div class="hopnodes" id="hopNodes"></div>
+  <div class="frame" id="hopFrame"></div>
+  <p class="small muted" id="hopText" style="margin:.6em 0 0"></p>
+  <div class="ctl">
+    <button class="btn" id="hopPrev">◀ 前の区間</button>
+    <button class="btn pri" id="hopNext">次の区間へ ▶</button>
+  </div>
+  <p class="small muted" style="margin:.4em 0 0">※ 説明のため、PC もグローバル IP アドレスを持ち、途中で NAT は行わないものとする。</p>
+</div>
+<p>宅配便でたとえると、IP アドレスは伝票の「最終的なお届け先」、MAC アドレスは「次の中継拠点」である。中継拠点に着くたびに次の拠点が書き直されるが、お届け先は最後まで同じだ。</p>
+<div class="callout note" data-lv="1"><div class="ct">NAT がある場合 <span class="badge ref">★ 参考</span></div><p>家庭や社内のルータは、プライベート IP アドレスをグローバル IP アドレスに書き換える NAT を行うことが多い。その場合は送信元の IP アドレスが書き換わる（第02章）。「IP アドレスは変わらない」は、NAT がない区間の話と理解しておく。</p></div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s6"><span class="no">6</span>TCPとUDP <span class="badge must">★★★ 暗記</span></h2>
+<p>トランスポート層の代表は TCP と UDP の2つである。違いは「信頼性を取るか、速さと手軽さを取るか」。</p>
+<div class="grid2">
+  <div class="mini" style="border-top:4px solid var(--l4)">
+    <div class="mh">TCP</div>
+    <p><strong>コネクション型</strong>：通信前に接続を確立する</p>
+    <p>届いたかを確認し、届かなければ<strong>再送</strong>する。<strong>順番も並べ直す</strong></p>
+    <p class="muted">確認の往復があるぶん遅く、重い</p>
+    <p class="small"><strong>用途</strong>: HTTP（HTTP/1.1・HTTP/2）、SMTP、SSH、POP3、IMAP</p>
+  </div>
+  <div class="mini" style="border-top:4px solid var(--l5)">
+    <div class="mh">UDP</div>
+    <p><strong>コネクションレス型</strong>：いきなり送る</p>
+    <p>確認も再送もしない。届かなくても気にしない</p>
+    <p class="muted">軽くて速い</p>
+    <p class="small"><strong>用途</strong>: DNS の通常の問い合わせ、DHCP、NTP、SNMP、syslog、音声・動画のリアルタイム通信、QUIC</p>
+  </div>
+</div>
+
+<h3>3ウェイハンドシェイク <span class="badge must">★★★ 暗記</span></h3>
+<p>TCP は、データを送る前に3回のやり取りで接続を確立する。下の図で「SYN フラッド攻撃」のタブに切り替えると、この仕組みがどう悪用されるかも見られる。</p>
+<div class="ix seqx" data-seq="hs"><div class="ixh">「次へ」でやり取りを1つずつ進める</div></div>
+<div class="tw"><table>
+  <tr><th>フラグ</th><th>意味</th></tr>
+  <tr><td class="mono">SYN</td><td>（synchronize）接続開始の要求</td></tr>
+  <tr><td class="mono">ACK</td><td>（acknowledgement）受け取ったことの確認応答</td></tr>
+  <tr><td class="mono">FIN</td><td>「もう送るデータはない」という終了の合図</td></tr>
+  <tr><td class="mono">RST</td><td>（reset）接続を強制的に打ち切る合図</td></tr>
+</table></div>
+<p>これらは <strong>TCP フラグ</strong>と呼ばれる、TCP ヘッダの中の目印の代表的なものである（ほかに PSH、URG などもあるが、試験対策では上の4つで足りる）。</p>
+<div class="callout warn"><div class="ct">セキュリティとの関係 <span class="badge must">★★★</span></div>
+  <p>攻撃者が SYN だけを大量に送り、ACK を返さないと、サーバは「接続待ち」の状態を抱え込んで資源を使い果たす。これが <strong>SYN フラッド攻撃</strong>である（第13章）。</p>
+  <p>また、代表的なポートスキャンの手法（SYN スキャン）では、SYN を送って返ってきた反応で判定する。</p>
+  <div class="tw"><table>
+    <tr><th>SYN への反応</th><th>判定</th></tr>
+    <tr><td>SYN/ACK が返る</td><td>そのポートでサービスが動いている（開いている）</td></tr>
+    <tr><td>RST が返る</td><td>ポートは閉じている</td></tr>
+    <tr><td>何も返らない</td><td>ファイアウォールなどで遮断されている可能性がある</td></tr>
+  </table></div>
+</div>
+
+<div class="quiz mini" data-ans="ウ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>3ウェイハンドシェイクの正しい順番はどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>SYN → ACK → SYN/ACK</button><button class="opt" data-k="イ"><b>イ</b>ACK → SYN → FIN</button><button class="opt" data-k="ウ"><b>ウ</b>SYN → SYN/ACK → ACK</button><button class="opt" data-k="エ"><b>エ</b>SYN → FIN → ACK</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>「接続したい（SYN）」→「了解、こちらも接続したい（SYN/ACK）」→「了解（ACK）」。お互いに SYN を送り、お互いに ACK を返すので3回になる。</p></div>
+</div>
+
+<section data-lv="2">
+<h3>TCP が信頼性を確保する仕組み <span class="badge und">★★ 理解</span></h3>
+<div class="tw"><table>
+  <tr><th>仕組み</th><th>内容</th></tr>
+  <tr><td class="nw">シーケンス番号</td><td>送るデータに通し番号を振る。受信側は番号順に並べ直せる</td></tr>
+  <tr><td class="nw">確認応答（ACK）と再送</td><td>受信側が「ここまで受け取った」と返す。一定時間返ってこなければ送信側が再送する</td></tr>
+  <tr><td class="nw">フロー制御<br>（ウィンドウ制御）</td><td>受信側が「今はこれだけ受け取れる」（ウィンドウサイズ）を伝え、送信側はその範囲で送る。相手の処理能力を超えないようにする</td></tr>
+  <tr data-lv="1"><td class="nw">輻輳制御 <span class="badge ref">★</span></td><td>ネットワークの混雑を検知したら送る量を絞る</td></tr>
+</table></div>
+
+<h3>QUIC <span class="badge und">★★ 理解</span></h3>
+<p>QUIC は、Google が開発したプロトコルをもとに IETF が標準化した（RFC 9000、2021年）、<strong>UDP の上で TCP 相当の信頼性と TLS 1.3 による暗号化をまとめて実現する</strong>プロトコルである。HTTP/3 は QUIC の上で動く。</p>
+<ul>
+  <li>接続確立と暗号化の準備を同時に行うので、TCP＋TLS より往復が少なく速い</li>
+  <li>HTTP/3 は通常 <strong>UDP の 443 番ポート</strong>を使う。「HTTPS は TCP の 443」とだけ覚えていると、HTTP/3 の通信を見落とす</li>
+</ul>
+<div class="callout note" data-lv="1"><div class="ct">UDP を止めたときの HTTP/3 <span class="badge ref">★ 参考</span></div><p>ファイアウォールで「TCP 443 だけ許可、UDP は拒否」にすると HTTP/3 は使えなくなる。主要なブラウザは HTTP/2（TCP）に自動で切り替えるので、通常は通信自体は成立する。</p></div>
+</section>
+
+<!-- ============================================================ -->
+<div class="breakpt">前半ここまで（約35分）。続きは日を改めてもよい ― 後半はポート番号・ARP・機器とセキュリティプロトコル</div>
+<h2 id="s7"><span class="no">7</span>ポート番号 <span class="badge must">★★★ 暗記</span></h2>
+<p>ポート番号は、1台の機器の中で<strong>どのアプリ（サービス）宛ての通信か</strong>を区別する番号である。Web サーバも SSH も同じ IP アドレスで受け付けているのに混ざらないのは、ポート番号が違うからだ。</p>
+
+<section data-lv="2">
+<h3>範囲の区分 <span class="badge und">★★ 理解</span></h3>
+<div class="tw"><table>
+  <tr><th>範囲</th><th>呼び名</th><th>使われ方</th></tr>
+  <tr><td class="mono">0〜1023</td><td>ウェルノウンポート</td><td>有名なサービス用。サーバ側で待ち受ける番号</td></tr>
+  <tr><td class="mono">1024〜49151</td><td>登録済みポート</td><td>特定のアプリ用に IANA へ登録された番号</td></tr>
+  <tr><td class="mono">49152〜65535</td><td>動的・プライベートポート</td><td>クライアント側が一時的に使う番号</td></tr>
+</table></div>
+<p>クライアントがサーバに接続するとき、<strong>宛先ポートは 443 などの決まった番号、送信元ポートは OS が空いている番号から一時的に選ぶ</strong>。この一時的なポートをエフェメラルポート（ephemeral port）と呼ぶ。</p>
+<div class="callout note" data-lv="1"><div class="ct">エフェメラルポートの範囲 <span class="badge ref">★ 参考</span></div><p>実際の範囲は OS によって違う（例: Linux の既定は 32768〜60999）。試験問題では「1024 以上」や「49152〜65535」と条件が書かれるので、問題文の指定に従えばよい。</p></div>
+</section>
+
+<h3>主要なポート番号</h3>
+<div class="tw"><table>
+  <tr><th>ポート</th><th>プロトコル</th><th>TCP/UDP</th><th>覚える度</th></tr>
+  <tr><td class="mono">22</td><td>SSH</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">25</td><td>SMTP（メール転送）</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">53</td><td>DNS</td><td>UDP（応答が大きいときやゾーン転送は TCP）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">80</td><td>HTTP</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">110</td><td>POP3</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">143</td><td>IMAP</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">443</td><td>HTTPS</td><td>TCP（HTTP/3 は UDP）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">587</td><td>サブミッションポート（メール送信の受付）</td><td>TCP</td><td><span class="badge must">★★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">20 / 21</td><td>FTP（データ / 制御）</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">23</td><td>Telnet</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">67 / 68</td><td>DHCP（サーバ / クライアント）</td><td>UDP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">123</td><td>NTP（時刻同期）</td><td>UDP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">161 / 162</td><td>SNMP（問い合わせ / トラップ）</td><td>UDP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">389</td><td>LDAP</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">465</td><td>メール送信の受付を最初から TLS で行う（SMTPS。IANA の登録名は submissions）</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">514</td><td>syslog</td><td>UDP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">993 / 995</td><td>IMAPS / POP3S</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">3389</td><td>RDP（Windows のリモートデスクトップ）</td><td>TCP</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="1"><td class="mono">445</td><td>SMB（Windows のファイル共有）</td><td>TCP</td><td><span class="badge ref">★</span></td></tr>
+  <tr data-lv="1"><td class="mono">636</td><td>LDAPS</td><td>TCP</td><td><span class="badge ref">★</span></td></tr>
+  <tr data-lv="1"><td class="mono">1812</td><td>RADIUS（認証）</td><td>UDP</td><td><span class="badge ref">★</span></td></tr>
+</table></div>
+<p class="small">メール関係のポート（25 / 587 / 465 / 110 / 143 / 993 / 995）の使い分けは、第05章でもう一度詳しく扱う。</p>
+
+<div class="ix drill" id="drill">
+  <div class="ixh">ポート番号ドリル（何問でも出題される）</div>
+  <div class="tabs" id="drillMode"></div>
+  <div class="dq" id="drillQ"></div>
+  <div class="dopts" id="drillOpts"></div>
+  <div class="dres" id="drillRes"></div>
+  <div class="weak" id="drillWeak"></div>
+  <div class="ctl"><button class="btn pri" id="drillNext">次の問題 ▶</button><span class="counter" id="drillScore"></span></div>
+</div>
+
+<div class="callout warn" data-lv="2"><div class="ct">ポート番号はアプリを保証しない <span class="badge und">★★</span></div><p>443 番ポートの通信が HTTPS だとは限らない。攻撃者は、ファイアウォールで許可されている 443 番を使ってマルウェアの通信（C2 通信）を通そうとする。<strong>「ポート番号で許可・拒否する」だけの防御には限界がある</strong>ことは、科目B の事例を読むうえでも重要な考え方である。</p></div>
+
+<!-- ============================================================ -->
+<h2 id="s8"><span class="no">8</span>ARP: IPアドレスからMACアドレスを調べる <span class="badge must">★★★ 暗記</span></h2>
+<p>PC が同じネットワーク内の相手（たとえばデフォルトゲートウェイのルータ）にフレームを送るには、相手の <strong>MAC アドレス</strong>が必要になる。しかし PC が知っているのは IP アドレスだけだ。そこで、<strong>IP アドレスから MAC アドレスを調べる</strong>のが ARP（Address Resolution Protocol）である。</p>
+<p>ARP には<strong>応答が本物かを確かめる仕組みがない</strong>。攻撃者が「ルータの IP アドレスは私の MAC アドレスです」という偽の応答を送ると、PC の ARP キャッシュが書き換えられ、ルータ宛ての通信が攻撃者を経由するようになる。これが <strong>ARP スプーフィング</strong>（ARP ポイズニング）で、通信の盗聴や改ざん（中間者攻撃）に使われる。2つのタブで、正常な場合と攻撃の場合を比べてみよう。</p>
+<div class="ix seqx" data-seq="arp"><div class="ixh">タブで「正常」と「攻撃」を切り替え、「次へ」で進める</div></div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>ブロードキャスト</dt><dd>同じネットワーク内の全員に一斉に送ること。<strong>ルータを越えない</strong>。</dd>
+  <dt>ユニキャスト</dt><dd>特定の1台に送ること。</dd>
+  <dt>デフォルトゲートウェイ</dt><dd>自分のネットワークの外へ出るときの出口となるルータ。</dd>
+  <dt>ARP キャッシュ</dt><dd>調べた結果（IP と MAC の対応表）を一時的に覚えておく場所。</dd>
+</dl></details>
+<h4>ARP スプーフィングで押さえるポイント</h4>
+<div class="key3">
+  <div><strong>ARP のやり取りは IP パケットではなく L2 のフレームで行われ、ルータを越えて転送されない。</strong>だから攻撃者は同じネットワーク（セグメント。VLAN を使っている場合は同じ VLAN）内にいる必要がある。社内に侵入されたマルウェア感染端末が、この攻撃の起点になる</div>
+  <div>攻撃者は ARP 要求を待つ必要はない。問い合わせがなくても偽の応答を一方的に送りつけてキャッシュを書き換えられる</div>
+  <div><span class="badge und">★★</span> 主な対策: スイッチの DHCP スヌーピングと、それと組み合わせた不正 ARP の検知機能（ダイナミック ARP インスペクション）、重要機器の ARP エントリを静的に固定する、TLS で通信を暗号化して盗聴されても読めないようにする</div>
+</div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>ARP が調べるのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>IP アドレス → MAC アドレス</button><button class="opt" data-k="イ"><b>イ</b>MAC アドレス → IP アドレス</button><button class="opt" data-k="ウ"><b>ウ</b>ドメイン名 → IP アドレス</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>ARP は「この IP アドレスの MAC アドレスは？」を調べる。ドメイン名から IP アドレスを調べるのは DNS（第03章）。混同しやすいので、「ARP は L2 の宛先（MAC）を知るため」と結びつけておく。</p></div>
+</div>
+<div class="callout note" data-lv="1"><div class="ct">IPv6 の場合 <span class="badge ref">★ 参考</span></div><p>IPv6 では ARP の代わりに <strong>NDP（Neighbor Discovery Protocol）</strong>が同じ役割を担う。NDP にも、偽の応答による同種の攻撃がある。</p></div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s9"><span class="no">9</span>ICMP: 通信の状態を知らせる <span class="badge und">★★ 理解</span></h2>
+<p>ICMP（Internet Control Message Protocol）は、L3 で<strong>エラーや状態を通知する</strong>ためのプロトコルである。データそのものを運ぶのではなく、「届かなかった」「途中で寿命が尽きた」といった知らせを運ぶ。</p>
+<div class="grid3">
+  <div class="mini"><div class="mh">ping</div><p>エコー要求を送り、エコー応答が返ってくれば相手に届いていると分かる</p></div>
+  <div class="mini"><div class="mh">traceroute</div><p>TTL を 1、2、3…と増やしながら送り、各ルータから返る「時間超過」の ICMP で経路を調べる</p></div>
+  <div class="mini"><div class="mh">到達不能の通知</div><p>「宛先に届かない」「そのポートは開いていない（UDP の場合）」などを送信元に返す</p></div>
+</div>
+<div class="callout warn"><div class="ct">セキュリティとの関係 <span class="badge und">★★</span></div>
+  <ul>
+    <li>ping による生存確認は、攻撃者の偵察（どの IP アドレスで機器が動いているか）にも使われる</li>
+    <li>ICMP を悪用した DoS 攻撃（Smurf 攻撃など）がある（第13章）</li>
+    <li><strong>ICMP は TCP でも UDP でもないので、ポート番号を持たない</strong>。ファイアウォールのルールでは「プロトコル: ICMP」と指定する</li>
+  </ul>
+</div>
+<div class="callout note" data-lv="1"><div class="ct">ICMP を全部止めてよいか <span class="badge ref">★ 参考</span></div><p>セキュリティのために ICMP をすべて遮断すると、経路上で送れるパケットの最大サイズを調べる仕組み（Path MTU Discovery）が働かず、一部の通信が不安定になることがある。実務では、必要な種類だけ許可するのが一般的。</p></div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s10"><span class="no">10</span>ネットワーク機器と層 <span class="badge must">★★★ 暗記</span></h2>
+<p>「その機器が、どの層の情報を見て転送や判断をするか」で分類する。詳しい機能やセキュリティ上の使い方は第06章で扱う。</p>
+<div class="tw"><table>
+  <tr><th>機器</th><th>層</th><th>判断に使う情報</th><th>ひとこと</th></tr>
+  <tr data-lv="2"><td>リピータハブ</td><td><span class="lchip" style="background:var(--l1)">L1</span></td><td>なし（信号を増幅して全ポートに流す）</td><td>現在はほぼ使われない</td></tr>
+  <tr><td><strong>L2 スイッチ</strong> / ブリッジ</td><td><span class="lchip" style="background:var(--l2)">L2</span></td><td>宛先 MAC アドレス</td><td>MAC アドレステーブルを学習し、該当ポートにだけ流す</td></tr>
+  <tr><td><strong>ルータ</strong></td><td><span class="lchip" style="background:var(--l3)">L3</span></td><td>宛先 IP アドレス</td><td>ネットワークとネットワークをつなぐ。ブロードキャストを通さない</td></tr>
+  <tr><td><strong>L3 スイッチ</strong></td><td><span class="lchip" style="background:var(--l3)">L3</span></td><td>宛先 IP アドレス</td><td>ルータの機能をハードウェアで高速化したスイッチ</td></tr>
+  <tr><td>L4 ロードバランサー</td><td><span class="lchip" style="background:var(--l4)">L4</span></td><td>IP アドレス＋ポート番号</td><td>通信の中身を見ずに振り分ける</td></tr>
+  <tr><td>パケットフィルタリング型ファイアウォール</td><td class="nw"><span class="lchip" style="background:var(--l3)">L3</span> <span class="lchip" style="background:var(--l4)">L4</span></td><td>IP アドレス、ポート番号、プロトコル</td><td>第06章</td></tr>
+  <tr><td><strong>WAF</strong>、プロキシ、L7 ロードバランサー</td><td><span class="lchip" style="background:var(--l7)">L7</span></td><td>URL、HTTP ヘッダ、本文</td><td>通信の中身を見て判断する</td></tr>
+  <tr><td><strong>ゲートウェイ</strong></td><td class="nw"><span class="lchip" style="background:var(--l4)">L4〜L7</span></td><td>上位層のプロトコル</td><td>プロトコルが異なるネットワーク同士を、変換してつなぐ</td></tr>
+</table></div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>ゲートウェイ</dt><dd>機器の分類としては「<strong>トランスポート層以上</strong>（L4〜L7）でプロトコルを変換し、異なるネットワークをつなぐ装置」を指す。ただし「デフォルトゲートウェイ（＝外への出口のルータ）」「アプリケーションゲートウェイ型ファイアウォール」のように別の意味でも使われるので、文脈で判断する。</dd>
+  <dt>VLAN（Virtual LAN）<span class="badge ref">★ 参考</span></dt><dd>L2 スイッチで組んだネットワークを、配線を変えずに論理的に複数のネットワークに分ける技術。複数のスイッチにまたがる VLAN を1本のケーブルで運ぶときに付ける識別タグの規格が IEEE 802.1Q。部署ごとにネットワークを分けて、ブロードキャストや攻撃の広がりを抑えるのに使う（第06章）。</dd>
+</dl></details>
+
+<div class="quiz mini" data-ans="エ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>HTTP リクエストの URL を見て、特定のページへのアクセスを遮断できる機器はどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>L2 スイッチ</button><button class="opt" data-k="イ"><b>イ</b>ルータ</button><button class="opt" data-k="ウ"><b>ウ</b>パケットフィルタリング型ファイアウォール</button><button class="opt" data-k="エ"><b>エ</b>WAF</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>URL は L7（HTTP）の情報なので、L7 まで見る WAF やプロキシでなければ判断できない。L2 スイッチは MAC、ルータは IP、パケットフィルタリング型ファイアウォールは IP とポートまでしか見ない。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s11"><span class="no">11</span>セキュリティプロトコルはどの層で動くか <span class="badge must">★★★ 暗記</span></h2>
+<p>科目A でよく問われるテーマである。<strong>どの層で暗号化・認証するかで、何が守られるかが変わる</strong>ことに注目する。</p>
+<div class="ix" id="pmap">
+  <div class="ixh">プロトコルを選ぶと、動く層と「何を・どの区間で」守るかが出る</div>
+  <div class="pchips" id="pchips"></div>
+  <div class="pmapbox">
+    <div class="pstack" id="pstack"></div>
+    <dl class="pdetail" id="pdetail"></dl>
+  </div>
+</div>
+<div class="callout tip" data-lv="2"><div class="ct">見分け方: 「何を」「どの区間で」守るか <span class="badge und">★★ 理解</span></div>
+  <ul>
+    <li><strong>何を守るか</strong>: 下の層で守るほど、その上で動くものをアプリを問わずまとめて守れる（IPsec なら TCP も UDP も）。上の層で守るほど、そのアプリのデータだけを守る</li>
+    <li><strong>どの区間を守るか</strong>: 層の高さでは決まらず、プロトコルごとに違う（上の図で各プロトコルの区間を比べてみる）</li>
+  </ul>
+</div>
+<div class="callout note" data-lv="1"><div class="ct">TLS の層について <span class="badge ref">★ 参考</span></div><p>TLS は TCP の上・アプリケーションの下で動き、OSI の層にはきれいに当てはまらない。参考書によって「トランスポート層」「セッション層」と書き方が分かれる。試験対策としては「<strong>TCP の上で動き、アプリのデータを暗号化する</strong>」と理解しておけば、選択肢を判断できる。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>アプリの種類を問わず、TCP の通信も UDP の通信もまとめて暗号化できるのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>TLS</button><button class="opt" data-k="イ"><b>イ</b>IPsec</button><button class="opt" data-k="ウ"><b>ウ</b>S/MIME</button><button class="opt" data-k="エ"><b>エ</b>SSH</button></div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden><p>IPsec は L3 で IP パケットそのものを暗号化するので、その上の TCP も UDP もまとめて守れる。TLS は TCP の上で動くので、基本的に TCP を使うアプリのデータを守る。S/MIME はメール、SSH はリモートログイン専用。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s12"><span class="no">12</span>通しで見る: https のページを開いたとき <span class="badge und">★★ 理解</span></h2>
+<p>この章の最初の <code>fetch()</code> を、ここまでの知識で追い直す。各ステップで、<strong>どの層のどのアドレスを使っているか</strong>を言えるようになるのが、この章のゴールである。</p>
+<div class="ix seqx" data-seq="flow"><div class="ixh">「次へ」で通信を1つずつ進める（左の小さなラベルが層）</div></div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="trap">ひっかけ注意カード</h2>
+<p>混同しやすい組み合わせ。<strong>答えを開く前に、違いを自分で言ってみる</strong>。</p>
+<div class="flips">
+  <details class="flip"><summary>L2 スイッチ と ルータ の違いは？</summary><div class="fb">L2 スイッチは MAC アドレスで同じネットワーク内を転送。ルータは IP アドレスでネットワーク間を中継する。<br><span class="mem">スイッチは隣、ルータは遠く</span></div></details>
+  <details class="flip"><summary>ルータを越えると、MAC と IP のどちらが変わる？</summary><div class="fb">MAC アドレスがルータを越えるたびに付け替わる。IP アドレスは（NAT がなければ）最後まで同じ。<br><span class="mem">MAC は次の中継拠点、IP はお届け先</span></div></details>
+  <details class="flip"><summary>DNS は UDP だけを使う？</summary><div class="fb">いいえ。通常の問い合わせは UDP だが、応答が大きいときやゾーン転送は TCP。HTTP/3 は UDP を使う点にも注意。<br><span class="mem">DNS は原則 UDP、例外 TCP</span></div></details>
+  <details class="flip"><summary>IPsec と TLS はどの層？</summary><div class="fb">IPsec は L3（ネットワーク層）、TLS は TCP の上。<br><span class="mem">IP の sec だから IP 層</span></div></details>
+  <details class="flip"><summary>ARP スプーフィングは、別のセグメントからでもできる？</summary><div class="fb">できない。ARP は L2 のフレームでやり取りされルータを越えないので、攻撃者は同じセグメント（同じ VLAN）内にいる必要がある。<br><span class="mem">ARP はルータを越えない</span></div></details>
+  <details class="flip"><summary>ICMP（ping）のポート番号は？</summary><div class="fb">ない。ICMP は TCP でも UDP でもないので、ポート番号を持たない。<br><span class="mem">ping にポートはない</span></div></details>
+  <details class="flip"><summary>443 番ポートの通信なら HTTPS と判断してよい？</summary><div class="fb">いいえ。許可されたポートは攻撃にも使われる。マルウェアが 443 番で外部と通信することもある。</div></details>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="kb">科目Bではこう問われる</h2>
+<p>新しい科目B は解答群から選ぶ形式で、この章の知識が単独で問われることは少ない。そのかわり、<strong>ネットワークの事例を読むたびに前提として使う</strong>。</p>
+<div class="grid3">
+  <div class="mini"><div class="mh">よくある事例設定</div>
+    <ul class="small">
+      <li>社内 LAN・DMZ・インターネットの構成図と、ファイアウォールのルール表</li>
+      <li>「感染 PC から同じセグメントの他の PC に広がった」というインシデントの経緯</li>
+      <li>プロキシやファイアウォールのログ（日時・送信元・宛先・ポート）</li>
+    </ul></div>
+  <div class="mini"><div class="mh">根拠になりやすい記述</div>
+    <ul class="small">
+      <li>ルール表の送信元・宛先・ポート。<strong>まず通信の方向（内→外か、外→内か）を確定</strong>させる</li>
+      <li>「同一セグメント」「異なるセグメント」。L2 の攻撃が成立するかの鍵</li>
+      <li>業務で使わないポートや、業務時間外の通信</li>
+    </ul></div>
+  <div class="mini"><div class="mh">選択肢の絞り方</div>
+    <ul class="small">
+      <li>「その機器はどの層まで見ているか」で、できること・できないことを判断。L3/L4 のファイアウォールに「URL で遮断」とあれば誤り</li>
+      <li>送信元ポートと宛先ポートの組み合わせが逆になっていないか</li>
+    </ul></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="quiz">確認問題</h2>
+<p class="small muted">選択肢を選ぶとすぐに採点され、解説が開く。記述問題は、自分の答えを書くまで解答例が開かない。</p>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問1</span><div>IPsec が動作する OSI 参照モデルの層はどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>データリンク層</button>
+    <button class="opt" data-k="イ"><b>イ</b>ネットワーク層</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>トランスポート層</button>
+    <button class="opt" data-k="エ"><b>エ</b>アプリケーション層</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>IPsec は名前のとおり <strong>IP（L3）に対するセキュリティ</strong>の仕組みで、IP パケットを暗号化・認証する。L3 で守るので、その上で動く TCP・UDP・各種アプリを<strong>アプリ側の対応なしでまとめて</strong>保護できる。これが VPN でよく使われる理由である。</p>
+    <ul>
+      <li>ア: データリンク層で認証するのは IEEE 802.1X、暗号化するのは WPA3 など。L2TP もデータリンク層に分類されるが、L2TP 自体は暗号化しない</li>
+      <li>ウ: TLS は TCP の上で動く。「トランスポート層」と書く参考書もあるので、IPsec と TLS を取り違えないこと</li>
+      <li>エ: アプリケーション層で暗号化するのは S/MIME や SSH</li>
+    </ul>
+    <p>「プロトコル名に含まれる層の名前（IP）」→「L3」と結びつけると忘れにくい。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問2</span><div>DNS の通常の名前解決の問い合わせで、主に UDP が使われる理由として、最も適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>UDP は届かなかったデータを自動で再送するので、確実に応答を得られるから</button>
+    <button class="opt" data-k="イ"><b>イ</b>UDP は接続確立の手順がなく、問い合わせ1往復で応答を得られるから</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>UDP は通信を暗号化するので、問い合わせ内容を盗聴されないから</button>
+    <button class="opt" data-k="エ"><b>エ</b>UDP はデータの順序を保証するので、長い応答も正しく組み立てられるから</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>DNS の問い合わせは「この名前の IP アドレスは？」「○○です」という短いやり取りが大量に発生する。TCP だと、問い合わせを送る前に3ウェイハンドシェイク（SYN → SYN/ACK → ACK）が必要になり、そのぶん1往復ほど遅れるうえ、サーバは接続の状態を管理する負担も負う。UDP なら接続の手順なしにすぐ送れる。届かなかった場合は、DNS のアプリ側が問い合わせを送り直せば済む。</p>
+    <ul>
+      <li>ア・エ: 再送と順序保証は <strong>TCP</strong> の特徴。UDP はどちらもしない</li>
+      <li>ウ: UDP 自体に暗号化の機能はない。DNS を暗号化するのは DoT・DoH など別の仕組み（第03章）</li>
+    </ul>
+    <p>補足: 応答が大きいときやゾーン転送（DNS サーバ間でデータを丸ごとコピーする処理）では TCP も使う。「DNS は UDP だけ」と覚えると、ひっかけ問題で間違える。</p>
+  </div>
+</div>
+
+<div class="quiz write">
+  <div class="qh"><span class="qn">問3</span><div>ARP スプーフィングを行う攻撃者は、原則として攻撃対象の PC と同じネットワークセグメント内にいる必要がある。その理由を 40 字程度で説明せよ。</div></div>
+  <textarea placeholder="ここに自分の答えを書く（10字以上書くと解答例を開ける）"></textarea>
+  <div class="ctl"><button class="btn pri reveal" disabled>解答例と見比べる</button><span class="whint">まず自分で書く</span></div>
+  <div class="qexp" hidden>
+    <div class="ansbox">解答例: ARP は L2 のフレームでやり取りされ、ルータを越えて他のセグメントに転送されないから。（約40字）</div>
+    <p><strong>自己採点</strong>（自分の答えに入っていたものにチェック）</p>
+    <ul class="rubric">
+      <li><label><input type="checkbox"><span>ARP が L2（データリンク層）の通信・フレームであることに触れている</span></label></li>
+      <li><label><input type="checkbox"><span>ルータを越えない（他のセグメントに転送されない）ことに触れている</span></label></li>
+    </ul>
+    <p class="rbres"></p>
+    <p>考え方の流れは次のとおり。</p>
+    <ol>
+      <li>ARP は IP パケットではなく、<strong>L2（データリンク層）のフレーム</strong>として送られる。要求は同じネットワーク内の全員へのブロードキャスト</li>
+      <li>ルータは L3 の機器で、<strong>L2 のフレームを別のネットワークへ転送しない</strong>。ブロードキャストもルータで止まる</li>
+      <li>だから ARP 要求を受け取れるのも、偽の ARP 応答を送り込めるのも、同じセグメント内の機器だけになる</li>
+    </ol>
+    <p><strong>自分の答えの採点ポイント</strong>: 「ブロードキャストだからルータを越えない」とだけ書いていたら、半分しか正しくない。偽の ARP 応答は特定の相手宛て（ユニキャスト）でも送れるが、それも L2 のフレームなのでルータを越えられない。理由の核心は「<strong>ARP は L2 の通信である</strong>」ことにある。</p>
+    <p>科目B では、この性質から逆に「攻撃者（感染端末）は社内のどのセグメントにいたと考えられるか」を推測させることがある。「同一セグメント」という言葉が出てきたら、L2 の話をしているサインと考える。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問4</span><div>社内の PC から、インターネット上の Web サーバへパケットを送る。途中でルータを2台経由する（NAT は行わない）。このとき、ルータを通過するたびに書き換えられるものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>宛先 IP アドレス</button>
+    <button class="opt" data-k="イ"><b>イ</b>宛先 MAC アドレス</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>宛先ポート番号</button>
+    <button class="opt" data-k="エ"><b>エ</b>TCP のシーケンス番号</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>MAC アドレスは L2 のアドレスで、<strong>同じネットワーク内の隣の機器まで</strong>しか意味を持たない。ルータは受け取ったフレームの L2 ヘッダを外し、次の区間で渡す相手の MAC アドレスを宛先にした新しい L2 ヘッダを付けて送り出す。そのため、宛先 MAC アドレスはルータを越えるたびに変わる（第5節の図で確かめられる）。</p>
+    <ul>
+      <li>ア: IP アドレスは「最終的なお届け先」なので、NAT がなければ最後まで変わらない</li>
+      <li>ウ・エ: ポート番号とシーケンス番号は L4 の情報。ルータ（L3）は原則として L4 の中身を書き換えない</li>
+    </ul>
+    <p>ポイントは「<strong>ルータは L3 の機器なので、L2 のヘッダを作り直す</strong>」という層の考え方。暗記ではなく、層の役割から導けるようにしておく。</p>
+    <p class="small">補足: 厳密には、ルータは IP ヘッダの TTL を1減らす（それに合わせて IP ヘッダのチェックサムも計算し直す）。ただし宛先・送信元の IP アドレスは変えない。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問5</span><div><span class="badge und" style="margin-right:4px">科目B風</span>A 社では、社内 LAN（192.168.10.0/24）の PC からインターネット上の Web サーバへの HTTPS 通信だけを許可したい。A 社のファイアウォールは<strong>パケットフィルタリング型で、通信の状態（どの通信への応答か）を記憶しない</strong>。ルールは上から順に評価され、最初に一致したルールが適用される。名前解決は、このファイアウォールを通らない社内の DNS サーバが行うものとし、考えなくてよい。</div></div>
+  <div class="tw"><table>
+    <tr><th>項番</th><th>送信元</th><th>送信元ポート</th><th>宛先</th><th>宛先ポート</th><th>プロトコル</th><th>動作</th></tr>
+    <tr><td>1</td><td>192.168.10.0/24</td><td>1024〜65535</td><td>任意</td><td>443</td><td>TCP</td><td>許可</td></tr>
+    <tr><td>2</td><td>？</td><td>？</td><td>？</td><td>？</td><td>TCP</td><td>許可</td></tr>
+    <tr><td>3</td><td>任意</td><td>任意</td><td>任意</td><td>任意</td><td>任意</td><td>拒否</td></tr>
+  </table></div>
+  <div>HTTPS 通信を成立させるために、項番2に入れるべき内容はどれか。</div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>送信元 任意:1024〜65535 → 宛先 192.168.10.0/24:443</button>
+    <button class="opt" data-k="イ"><b>イ</b>送信元 任意:443 → 宛先 192.168.10.0/24:1024〜65535</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>送信元 192.168.10.0/24:443 → 宛先 任意:1024〜65535</button>
+    <button class="opt" data-k="エ"><b>エ</b>項番2は不要（項番1で許可した通信の応答は自動的に許可される）</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>解き方の手順は次のとおり。</p>
+    <ol>
+      <li><strong>通信の方向を確定させる</strong>: 項番1は「社内 PC → インターネットの Web サーバ」の<strong>行き</strong>の通信。PC の送信元ポートは一時的な番号（1024〜65535）、宛先は 443</li>
+      <li><strong>応答（戻り）のパケットを考える</strong>: Web サーバからの応答は、行きの送信元と宛先が<strong>そっくり入れ替わる</strong>。つまり、送信元は Web サーバ（任意）の 443、宛先は社内 PC（192.168.10.0/24）の一時的なポート（1024〜65535）</li>
+      <li><strong>ファイアウォールの種類を確認する</strong>: 問題文の「通信の状態を記憶しない」が根拠。状態を覚えないファイアウォールは、行きを許可しても戻りを自動で通さないので、<strong>戻り用のルールが別に必要</strong>になる</li>
+    </ol>
+    <ul>
+      <li>ア: 送信元ポートと宛先ポートが入れ替わっていない。「外から社内の 443 番へ接続する」通信になってしまう</li>
+      <li>ウ: 送信元と宛先が逆。社内から外へ出ていく通信になってしまう</li>
+      <li>エ: 応答を自動的に許可するのは<strong>ステートフルインスペクション型</strong>のファイアウォール（第06章）。問題文の条件と矛盾する</li>
+    </ul>
+    <p>補足: イのルールは「送信元ポートが 443 なら、外から社内の高い番号のポートに何でも入れる」ことになり、攻撃者に悪用される余地がある。実際は TCP の ACK フラグが立っているパケットに限定するなどで絞る。こうした弱点を解消するのがステートフルインスペクション型である。科目B では、この「なぜステートフルが必要か」まで問われることがある。</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sheet">この章の1枚まとめ</h2>
+<p class="small muted">復習はまずここから。見ないで言えるか試してから、それぞれの枠を読む。</p>
+<div class="sheet">
+  <div class="sc wide"><h5>OSI 7層（下から 物・デ・ネ・ト・セ・プ・ア）</h5>
+    <div class="row7">
+      <span class="lchip" style="background:var(--l7)">L7</span><span>アプリケーション層｜HTTP・DNS・SMTP・SSH・S/MIME｜WAF・プロキシ</span>
+      <span class="lchip" style="background:var(--l6)">L6</span><span>プレゼンテーション層</span>
+      <span class="lchip" style="background:var(--l5)">L5</span><span>セッション層</span>
+      <span class="lchip" style="background:var(--l4)">L4</span><span>トランスポート層｜TCP・UDP（ポート番号）｜L4 ロードバランサー　※ TLS はこの上</span>
+      <span class="lchip" style="background:var(--l3)">L3</span><span>ネットワーク層｜IP・ICMP・IPsec｜ルータ・L3 スイッチ</span>
+      <span class="lchip" style="background:var(--l2)">L2</span><span>データリンク層｜イーサネット・ARP・802.1X・WPA3｜L2 スイッチ</span>
+      <span class="lchip" style="background:var(--l1)">L1</span><span>物理層｜ケーブル・電波｜リピータハブ</span>
+    </div></div>
+  <div class="sc"><h5>3つのアドレス</h5><p><strong>MAC</strong>（L2・48ビット）＝隣まで。ルータを越えるたびに変わる</p><p><strong>IP</strong>（L3・IPv4 は32ビット）＝最終目的地まで</p><p><strong>ポート</strong>（L4・16ビット）＝機器の中のどのアプリか</p></div>
+  <div class="sc"><h5>TCP と UDP</h5><p><strong>TCP</strong>：コネクション型・再送・順序制御。SYN → SYN/ACK → ACK</p><p><strong>UDP</strong>：コネクションレス型・軽い。DNS・DHCP・NTP・SNMP・QUIC</p></div>
+  <div class="sc"><h5>★★★ のポート番号</h5><p class="mono">22 SSH ／ 25 SMTP ／ 53 DNS ／ 80 HTTP<br>110 POP3 ／ 143 IMAP ／ 443 HTTPS ／ 587 サブミッション</p></div>
+  <div class="sc"><h5>ARP とスプーフィング</h5><p>ARP＝IP から MAC を調べる。偽の応答で中間者攻撃。<strong>L2 なのでルータを越えず、攻撃者は同じセグメント内</strong>。対策：ダイナミック ARP インスペクションなど</p></div>
+</div>
+
+<h2 id="check">この章で覚えること</h2>
+<p class="small muted"><strong>使い方</strong>: 問いに頭の中で答える → 「答えを見る」で確かめる → 言えたらチェック。チェックはこの端末に保存される。<strong>答えを読んで「知ってる」と思うだけでは記憶に残らない</strong>ので、必ず先に思い出す。</p>
+
+<div class="ck" data-lv="3">
+  <div class="ckh"><span class="badge must">★★★ 暗記</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="m1"><span>OSI 7層を、下（L1）から順に言える？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">L1 物理層 → L2 データリンク層 → L3 ネットワーク層 → L4 トランスポート層 → L5 セッション層 → L6 プレゼンテーション層 → L7 アプリケーション層（物・デ・ネ・ト・セ・プ・ア）</div></details></li>
+    <li><label><input type="checkbox" data-id="m2"><span>TCP/IP の4層は、それぞれ OSI のどの層に当たる？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">アプリケーション層＝L5〜L7、トランスポート層＝L4、インターネット層＝L3、ネットワークインタフェース層＝L1〜L2</div></details></li>
+    <li><label><input type="checkbox" data-id="m3"><span>MAC アドレス・IP アドレス・ポート番号の「層・長さ・届く範囲」は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">MAC＝L2・48ビット・同じネットワーク内の隣まで／IP＝L3・IPv4 は32ビット・最終目的地まで／ポート＝L4・16ビット・機器の中のどのアプリか</div></details></li>
+    <li><label><input type="checkbox" data-id="m4"><span>TCP と UDP の違いと、それぞれの代表的な用途は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">TCP＝コネクション型。確認・再送・順序の並べ直しをする（HTTP、SMTP、SSH、POP3、IMAP）／UDP＝コネクションレス型。確認も再送もしない分、軽い（DNS の通常の問い合わせ、DHCP、NTP、SNMP、syslog、QUIC）</div></details></li>
+    <li><label><input type="checkbox" data-id="m5"><span>3ウェイハンドシェイクの順番と、SYN・ACK・FIN・RST の意味は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">SYN → SYN/ACK → ACK。SYN＝接続開始の要求、ACK＝確認応答、FIN＝終了の合図、RST＝強制的な切断</div></details></li>
+    <li><label><input type="checkbox" data-id="m6"><span>22・25・53・80・110・143・443・587 は何のポート？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">22 SSH、25 SMTP、53 DNS、80 HTTP、110 POP3、143 IMAP、443 HTTPS、587 サブミッション（メール送信の受付）</div></details></li>
+    <li><label><input type="checkbox" data-id="m7"><span>ARP は何を調べる？ ARP スプーフィングの成立条件は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">IP アドレスから MAC アドレスを調べる。偽の ARP 応答でキャッシュを書き換え、通信を攻撃者経由にする中間者攻撃。ARP は L2 の通信でルータを越えないので、攻撃者は同じセグメント内にいる必要がある</div></details></li>
+    <li><label><input type="checkbox" data-id="m8"><span>L2 スイッチ・ルータ・L3 スイッチ・WAF は、それぞれ何を見て判断する？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">L2 スイッチ＝宛先 MAC アドレス（L2）、ルータ・L3 スイッチ＝宛先 IP アドレス（L3）、WAF＝URL や HTTP の中身（L7）</div></details></li>
+    <li><label><input type="checkbox" data-id="m9"><span>802.1X・WPA3・IPsec・TLS・S/MIME・SSH は、それぞれどの層？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">802.1X・WPA3＝L2、IPsec＝L3、TLS＝TCP の上、S/MIME・SSH＝L7</div></details></li>
+  </ul>
+</div>
+
+<div class="ck" data-lv="2">
+  <div class="ckh"><span class="badge und">★★ 理解</span><span class="small muted">自分の言葉で説明できるか</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="u1"><span>なぜ通信を層に分けるのか？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">各層は真下の層のサービスを使い、真上の層にサービスを提供する。ある層の中身を差し替えても他の層は影響を受けない（Wi-Fi でも有線でも同じ HTTP が動く）</div></details></li>
+    <li><label><input type="checkbox" data-id="u2"><span>カプセル化とは？ TCP・IP・イーサネットのヘッダが付いたかたまりの呼び名は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">上の層から下の層へ渡すたびに、その層のヘッダを付けること。順にセグメント（TCP）・パケット（IP）・フレーム（イーサネット）</div></details></li>
+    <li><label><input type="checkbox" data-id="u3"><span>ルータを越えるとき、MAC と IP はどうなる？ それはなぜ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ルータは L2 ヘッダを作り直すので、MAC アドレスは区間ごとに変わる。IP アドレスは最終目的地を表すので、NAT がなければ変わらない</div></details></li>
+    <li><label><input type="checkbox" data-id="u4"><span>TCP の信頼性を支える3つの仕組みは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">シーケンス番号（順番に並べ直す）、確認応答と再送、フロー制御（ウィンドウ制御。受け取れる量を伝える）</div></details></li>
+    <li><label><input type="checkbox" data-id="u5"><span>QUIC と HTTP/3 の特徴は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">QUIC は UDP の上で TCP 相当の信頼性と TLS 1.3 の暗号化をまとめて実現する。HTTP/3 は QUIC の上で動き、通常 UDP の 443 番を使う</div></details></li>
+    <li><label><input type="checkbox" data-id="u6"><span>Web サーバからの応答パケットの、送信元ポートと宛先ポートは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">行きのパケットと入れ替わる。送信元ポートが 443、宛先ポートがクライアントの一時的なポート（エフェメラルポート）</div></details></li>
+    <li><label><input type="checkbox" data-id="u7"><span>20/21・23・67/68・123・161/162・389・465・514・993/995・3389 は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">FTP（データ/制御）、Telnet、DHCP（サーバ/クライアント）、NTP、SNMP（問い合わせ/トラップ）、LDAP、SMTPS（送信受付を TLS で）、syslog、IMAPS/POP3S、RDP</div></details></li>
+    <li><label><input type="checkbox" data-id="u8"><span>ping と traceroute の仕組みは？ ICMP のポート番号は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ping はエコー要求に対するエコー応答で到達を確かめる。traceroute は TTL を 1 ずつ増やして送り、各ルータから返る「時間超過」の ICMP で経路を調べる。ICMP にポート番号はない</div></details></li>
+    <li><label><input type="checkbox" data-id="u9"><span>ポート番号だけで許可・拒否する防御の限界は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">443 番など許可されたポートを使えば、マルウェアの通信（C2 通信）も通ってしまう。ポート番号は中身のアプリを保証しない</div></details></li>
+    <li><label><input type="checkbox" data-id="u10"><span>WPA3・IPsec VPN・TLS・S/MIME が守る「区間」は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">WPA3＝端末と無線 LAN アクセスポイントの間、IPsec VPN＝トンネルの両端の間、TLS＝クライアントとサーバの間、S/MIME＝送信者から受信者まで</div></details></li>
+    <li><label><input type="checkbox" data-id="u11"><span>MAC アドレスフィルタリングが単独では弱い理由は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">MAC アドレスは OS の設定で簡単に変更（偽装）できるから。確実に端末・利用者を確かめるには IEEE 802.1X などの認証を使う</div></details></li>
+    <li><label><input type="checkbox" data-id="u12"><span>機器としての「ゲートウェイ」とは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">トランスポート層以上（L4〜L7）でプロトコルを変換し、異なるネットワークをつなぐ装置</div></details></li>
+  </ul>
+</div>
+
+<div class="card" data-lv="1">
+  <div class="mh" style="font-weight:800;margin-bottom:4px"><span class="badge ref">★ 参考</span> 覚えなくてよいもの</div>
+  <p class="small">L5・L6 の詳細／TCP/IP を5層で説明する流儀／ARP の層の分類の違い／NAT による IP アドレスの書き換え（第02章）／輻輳制御／エフェメラルポートの OS ごとの範囲／IPv6 の NDP／ICMP の全遮断と Path MTU Discovery／VLAN（IEEE 802.1Q）の詳細（第06章）／TLS が OSI のどの層かという議論</p>
+</div>
+
+<h2 id="ref">一次情報・参考</h2>
+<ul class="small">
+  <li>RFC 9293: Transmission Control Protocol (TCP)（2022年、TCP の現行仕様）— <a href="https://www.rfc-editor.org/rfc/rfc9293">rfc-editor.org/rfc/rfc9293</a></li>
+  <li>RFC 768: User Datagram Protocol — <a href="https://www.rfc-editor.org/rfc/rfc768">rfc-editor.org/rfc/rfc768</a></li>
+  <li>RFC 826: An Ethernet Address Resolution Protocol（ARP）— <a href="https://www.rfc-editor.org/rfc/rfc826">rfc-editor.org/rfc/rfc826</a></li>
+  <li>RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport — <a href="https://www.rfc-editor.org/rfc/rfc9000">rfc-editor.org/rfc/rfc9000</a></li>
+  <li>IANA Service Name and Transport Protocol Port Number Registry（ポート番号の公式一覧）— <a href="https://www.iana.org/assignments/service-names-port-numbers/">iana.org/assignments/service-names-port-numbers/</a></li>
+  <li>この章の範囲: A-2 中分類16、B 3-5（security/00_シラバス対応表.md）</li>
+</ul>
+
+<nav class="navfoot">
+  <span class="muted">← 前の章なし</span>
+  <a href="02_IPアドレスとサブネット.html">次: 02. IPアドレスとサブネット →</a>
+</nav>
+</main>
+
+<script>
+(function(){
+'use strict';
+var KEY='sc-ch01';
+function sget(k,d){try{var v=window.localStorage.getItem(KEY+':'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+function sset(k,v){try{window.localStorage.setItem(KEY+':'+k,JSON.stringify(v));}catch(e){}}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- theme ---------- */
+var root=document.documentElement;
+var savedTheme=sget('theme',null);
+if(savedTheme)root.setAttribute('data-theme',savedTheme);
+$('#themeBtn').addEventListener('click',function(){
+  var cur=root.getAttribute('data-theme');
+  if(!cur){cur=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+  var next=cur==='dark'?'light':'dark';
+  root.setAttribute('data-theme',next);sset('theme',next);
+});
+
+/* ---------- level filter ---------- */
+function setFilter(v){
+  document.body.setAttribute('data-filter',v);
+  $$('.fbtn').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-f')===v?'true':'false');});
+  sset('filter',v);
+}
+$$('.fbtn').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-f'));});});
+setFilter(sget('filter','1'));
+
+/* ---------- TOC ---------- */
+var tocBtn=$('#tocBtn'),tocPanel=$('#tocPanel');
+function headingText(h){var c=h.cloneNode(true);$$('.badge,.no',c).forEach(function(x){x.remove();});return c.textContent.trim();}
+function buildToc(){
+  tocPanel.innerHTML='';
+  $$('main h2[id]').forEach(function(h){
+    var f=+document.body.getAttribute('data-filter')||1,p=h.closest('[data-lv]');
+    if(p&&+p.getAttribute('data-lv')<f)return;
+    var a=el('a',null,esc(headingText(h)));a.href='#'+h.id;
+    a.addEventListener('click',function(e){e.preventDefault();tocPanel.hidden=true;tocBtn.setAttribute('aria-expanded','false');h.scrollIntoView({behavior:'smooth',block:'start'});});
+    tocPanel.appendChild(a);
+  });
+}
+tocBtn.addEventListener('click',function(){var open=tocPanel.hidden;if(open)buildToc();tocPanel.hidden=!open;tocBtn.setAttribute('aria-expanded',String(open));});
+
+/* ---------- progress ---------- */
+var bar=$('#progress');
+function onScroll(){var d=document.documentElement;var top=d.scrollTop||document.body.scrollTop;var max=d.scrollHeight-d.clientHeight;bar.style.width=(max>0?Math.min(100,top/max*100):0)+'%';}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+/* ---------- study log（間隔をあけた復習の目安） ---------- */
+function ymd(dt){var m=dt.getMonth()+1,d=dt.getDate();return dt.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;}
+var TODAY=ymd(new Date());
+var LOG=sget('log',null);if(!LOG||!LOG.visits)LOG={visits:[],last:null,best:null};
+var PREV=null;
+if(LOG.visits.length&&LOG.visits[LOG.visits.length-1]===TODAY){PREV=LOG.visits.length>1?LOG.visits[LOG.visits.length-2]:null;}
+else{PREV=LOG.visits.length?LOG.visits[LOG.visits.length-1]:null;LOG.visits.push(TODAY);if(LOG.visits.length>60)LOG.visits.shift();sset('log',LOG);}
+function dayDiff(a,b){return Math.round((Date.parse(b+'T00:00:00')-Date.parse(a+'T00:00:00'))/86400000);}
+function renderLog(){
+  var box=$('#slog');if(!box)return;
+  var cbs=$$('.ck input[type=checkbox]'),n=cbs.filter(function(c){return c.checked;}).length;
+  var gap=PREV?dayDiff(PREV,TODAY):null;
+  var h='<span>学習した日: <b>'+LOG.visits.length+'日</b></span>'+
+    '<span>前回: <b>'+(PREV?gap+'日前':'今日が初回')+'</b></span>'+
+    '<span>確認問題: <b>'+(LOG.last?LOG.last.s+' / '+LOG.last.t:'未挑戦')+'</b>'+(LOG.best?'（最高 '+LOG.best.s+' / '+LOG.best.t+'）':'')+'</span>'+
+    '<span>覚えることチェック: <b>'+n+' / '+cbs.length+'</b></span>';
+  var tip=!PREV?'復習の目安は「翌日 → 3日後 → 1週間後 → 2週間後」。間隔をあけて思い出すほど記憶に残る。':
+    (gap>=7?'前回から'+gap+'日。本文を読み返す前に、まず「1枚まとめ」と「覚えること」の問いに答えて、忘れている所を見つけよう。':
+    '本文を読み返す前に、「覚えること」の問いに答えてみよう。思い出す練習が記憶を強くする。');
+  box.innerHTML=h+'<span class="tipline">'+esc(tip)+'</span>';
+}
+
+/* ---------- layer explorer ---------- */
+var LAYERS=[
+ {n:7,name:'アプリケーション層',c:'--l7',role:'アプリ固有のやり取り（Web の閲覧、メールの送信など）を決める',proto:'HTTP、SMTP、DNS、SSH',dev:'WAF、プロキシ、L7 ロードバランサー',sec:'SQL インジェクションや XSS など、アプリのデータに紛れ込む攻撃はこの層。中身を検査できるのは WAF など L7 まで見る機器だけ',tcp:'アプリケーション層'},
+ {n:6,name:'プレゼンテーション層',c:'--l6',role:'データの表現形式（文字コード、圧縮など）をそろえる',proto:'単独のプロトコルとしては意識されにくい',dev:'—',sec:'単独で問われることは少ない。名前と順番だけ押さえればよい',tcp:'アプリケーション層'},
+ {n:5,name:'セッション層',c:'--l5',role:'通信の開始から終了までの対話を管理する',proto:'単独のプロトコルとしては意識されにくい',dev:'—',sec:'単独で問われることは少ない。名前と順番だけ押さえればよい',tcp:'アプリケーション層'},
+ {n:4,name:'トランスポート層',c:'--l4',role:'どのアプリ宛てか（ポート番号）を区別し、必要なら信頼性を確保する',proto:'TCP、UDP',dev:'L4 ロードバランサー',sec:'ポートスキャンや SYN フラッド攻撃は、この層の仕組みを悪用する',tcp:'トランスポート層'},
+ {n:3,name:'ネットワーク層',c:'--l3',role:'IP アドレスを使って、最終目的地まで中継（ルーティング）する',proto:'IP、ICMP、IPsec',dev:'ルータ、L3 スイッチ',sec:'送信元 IP アドレスの偽装（IP スプーフィング）や、IPsec による暗号化はこの層',tcp:'インターネット層'},
+ {n:2,name:'データリンク層',c:'--l2',role:'MAC アドレスを使って、同じネットワーク内の隣の機器まで届ける',proto:'イーサネット、無線 LAN（IEEE 802.11）、ARP',dev:'L2 スイッチ、ブリッジ、無線 LAN アクセスポイント',sec:'ARP スプーフィング、IEEE 802.1X による接続時の認証、WPA3 による無線区間の暗号化はこの層',tcp:'ネットワークインタフェース層'},
+ {n:1,name:'物理層',c:'--l1',role:'0 と 1 を電気・光・電波の信号にする',proto:'1000BASE-T などの伝送規格、コネクタ・ケーブルの仕様',dev:'リピータハブ、ケーブル',sec:'ケーブルや装置への物理的な接触（配線への細工など）が関係する。配線の保護は物理的セキュリティの範囲',tcp:'ネットワークインタフェース層'}
+];
+(function(){
+  var stack=$('#lstack'),det=$('#ldetail');if(!stack)return;
+  var btns=[];
+  function show(i){
+    var L=LAYERS[i];
+    btns.forEach(function(b,j){b.setAttribute('aria-pressed',j===i?'true':'false');});
+    det.innerHTML='<h5><span class="lchip" style="background:var('+L.c+')">L'+L.n+'</span> '+esc(L.name)+'</h5><dl>'+
+      '<dt>役割</dt><dd>'+esc(L.role)+'</dd><dt>代表的なプロトコル・規格</dt><dd>'+esc(L.proto)+'</dd><dt>代表的な機器</dt><dd>'+esc(L.dev)+'</dd>'+
+      '<dt>セキュリティとの関係</dt><dd>'+esc(L.sec)+'</dd><dt>TCP/IP モデルでは</dt><dd>'+esc(L.tcp)+'</dd></dl>';
+  }
+  LAYERS.forEach(function(L,i){
+    var b=el('button','lbtn','<span>L'+L.n+' '+esc(L.name)+'</span><small>'+esc(L.proto.split('、')[0])+'</small>');
+    b.style.background='var('+L.c+')';b.style.color='#fff';b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',function(){show(i);});
+    btns.push(b);stack.appendChild(b);
+  });
+  show(4);
+})();
+
+/* ---------- encapsulation stepper ---------- */
+(function(){
+  var box=$('#encap');if(!box)return;
+  var LBL={data:'HTTPデータ',tcp:'TCP',ip:'IP',eth:'イーサネット',fcs:'FCS'};
+  var COL={data:'--l7',tcp:'--l4',ip:'--l3',eth:'--l2',fcs:'--l2'};
+  var ST=[
+    {layer:'アプリケーション層',segs:['data'],name:'データ',add:'ブラウザが HTTP のデータ（GET /users …）を作る。'},
+    {layer:'トランスポート層',segs:['tcp','data'],name:'セグメント',add:'TCP ヘッダを付ける。中身は送信元・宛先のポート番号、シーケンス番号など。'},
+    {layer:'インターネット層',segs:['ip','tcp','data'],name:'パケット',add:'IP ヘッダを付ける。中身は送信元・宛先の IP アドレス、TTL など。'},
+    {layer:'ネットワークインタフェース層',segs:['eth','ip','tcp','data','fcs'],name:'フレーム',add:'イーサネットヘッダ（送信元・宛先の MAC アドレス）を付け、末尾に誤り検出用の FCS を付ける。'}
+  ];
+  var i=0,lay=$('#encLayers'),pkt=$('#encPkt'),nm=$('#encName'),up=$('#encUp'),dn=$('#encDown');
+  ST.forEach(function(s){lay.appendChild(el('div',null,esc(s.layer)));});
+  function render(dir){
+    $$('div',lay).forEach(function(d,j){d.className=j===i?'on':'';});
+    pkt.innerHTML='';
+    ST[i].segs.forEach(function(k){var s=el('span',k==='data'?'data':'',esc(LBL[k]));if(k!=='data')s.style.background='var('+COL[k]+')';if(k==='fcs')s.style.opacity='.75';pkt.appendChild(s);});
+    var t=ST[i];
+    nm.innerHTML='この層での呼び名: <b>'+esc(t.name)+'</b><br><span class="small">'+(dir==='up'?'受信側はこの層でヘッダを1つ外して、上の層に渡す。':esc(t.add))+'</span>';
+    up.disabled=i===0;dn.disabled=i===ST.length-1;
+  }
+  up.addEventListener('click',function(){if(i>0){i--;render('up');}});
+  dn.addEventListener('click',function(){if(i<ST.length-1){i++;render('down');}});
+  render('down');
+})();
+
+/* ---------- hop stepper ---------- */
+(function(){
+  var box=$('#hop');if(!box)return;
+  var NODES=['PC','ルータA','ルータB','Webサーバ'];
+  var SIP='198.51.100.20',DIP='203.0.113.5';
+  var h=0,nodes=$('#hopNodes'),frame=$('#hopFrame'),txt=$('#hopText'),prev=$('#hopPrev'),next=$('#hopNext');
+  function render(changed){
+    nodes.innerHTML='';
+    NODES.forEach(function(n,j){
+      nodes.appendChild(el('div','hn'+((j===h||j===h+1)?' on':''),esc(n)));
+      if(j<NODES.length-1)nodes.appendChild(el('div','hl'+(j===h?' on':'')));
+    });
+    frame.innerHTML='<span class="k">送信元 MAC</span><span class="v mac">'+esc(NODES[h])+' の MAC</span>'+
+      '<span class="k">宛先 MAC</span><span class="v mac">'+esc(NODES[h+1])+' の MAC</span>'+
+      '<span class="k">送信元 IP</span><span class="v ip">'+SIP+'（PC）</span>'+
+      '<span class="k">宛先 IP</span><span class="v ip">'+DIP+'（Webサーバ）</span>';
+    if(changed){$$('.v.mac',frame).forEach(function(v){v.classList.add('flash');});}
+    txt.textContent='区間 '+(h+1)+' / 3：'+NODES[h]+' → '+NODES[h+1]+'。'+(h===0?'まず PC が、隣のルータA 宛てのフレームを作る。':'ルータが L2 ヘッダを作り直したので MAC アドレスが変わった。IP アドレスはそのまま。');
+    prev.disabled=h===0;next.disabled=h===2;
+  }
+  prev.addEventListener('click',function(){if(h>0){h--;render(true);}});
+  next.addEventListener('click',function(){if(h<2){h++;render(true);}});
+  render(false);
+})();
+
+/* ---------- sequence stepper (generic) ---------- */
+var SEQS={
+  hs:{actors:['クライアント','サーバ'],scen:[
+    {name:'正常な接続',steps:[
+      {f:0,t:1,l:'① SYN',d:'接続したい。私のシーケンス番号は x から'},
+      {f:1,t:0,l:'② SYN/ACK',d:'了解。x+1 を待つ。私のシーケンス番号は y から',ask:{q:'SYN を受け取ったサーバは、何を返す？',o:['SYN','SYN/ACK','ACK','FIN'],a:1}},
+      {f:0,t:1,l:'③ ACK',d:'了解。y+1 を待つ',ask:{q:'接続を確立するために、クライアントが最後に返すのは？',o:['SYN','SYN/ACK','ACK','RST'],a:2}},
+      {note:'接続確立。ここからデータを送る'},
+      {f:0,t:1,l:'データ',d:'HTTP リクエストなど'},
+      {f:1,t:0,l:'ACK',d:'ここまで受け取った'}]},
+    {name:'SYN フラッド攻撃',bad:true,actors:['攻撃者','サーバ'],steps:[
+      {f:0,t:1,l:'SYN',d:'送信元 IP アドレスを偽装した SYN を送ることが多い',bad:true},
+      {f:1,t:0,l:'SYN/ACK',d:'応答は偽装されたアドレスへ返るので、ACK は戻ってこない'},
+      {note:'サーバは「接続待ち」の状態を1つ抱えたまま待つ',bad:true,ask:{q:'ACK が戻ってこないとき、サーバはどうなる？',o:['すぐに接続をあきらめて忘れる','「接続待ち」の状態を抱えたまま待つ','攻撃者に RST を返して終わる'],a:1}},
+      {f:0,t:1,l:'SYN',d:'これを大量に繰り返す',bad:true},
+      {f:0,t:1,l:'SYN',d:'さらに繰り返す',bad:true},
+      {note:'接続待ちがあふれ、正規の利用者が接続できなくなる',bad:true}]}
+  ]},
+  arp:{actors:['PC','攻撃者','ルータ'],scen:[
+    {name:'正常な ARP',actors:['PC','同じネットワークの他の機器','ルータ'],steps:[
+      {f:0,t:'all',l:'ARP 要求（ブロードキャスト）',d:'「192.168.1.1 の MAC アドレスを教えて」。同じネットワークの全員に届く'},
+      {f:2,t:0,l:'ARP 応答（ユニキャスト）',d:'「192.168.1.1 は 00:11:22:33:44:55 です」',ask:{q:'ARP 要求は全員に届いた。応答するのは誰？',o:['同じネットワークの全機器','192.168.1.1 を持つルータだけ','DNS サーバ'],a:1}},
+      {note:'PC は結果を ARP キャッシュに一定時間保存し、以後はルータの MAC アドレス宛てにフレームを送る'}]},
+    {name:'ARP スプーフィング',bad:true,steps:[
+      {f:1,t:0,l:'偽の ARP 応答',d:'「192.168.1.1 は 攻撃者の MAC です」。問い合わせがなくても送りつけられる',bad:true},
+      {note:'PC の ARP キャッシュが書き換えられる',bad:true},
+      {f:0,t:1,l:'ルータ宛てのつもりの通信',d:'実際には攻撃者に届く',bad:true,ask:{q:'キャッシュが書き換えられた後、PC がルータ宛てに送った通信はどこへ届く？',o:['ルータ','攻撃者','どこにも届かない'],a:1}},
+      {f:1,t:2,l:'盗み見てから転送',d:'通信は成立するので、利用者は気づきにくい（中間者攻撃）',bad:true}]}
+  ]},
+  flow:{actors:['PC','ルータ','DNSサーバ','Webサーバ'],scen:[
+    {name:'https のページを開く',steps:[
+      {f:0,t:1,l:'ARP',tag:'L2',d:'ルータ（デフォルトゲートウェイ）の MAC アドレスを調べる'},
+      {f:0,t:2,l:'DNS 問い合わせ',tag:'UDP 53',d:'「api.example.com の IP アドレスは？」（ルータを経由して届く。第03章）',ask:{q:'PC は Web サーバの IP アドレスをまだ知らない。次にすることは？',o:['Web サーバに SYN を送る','DNS で IP アドレスを調べる','TLS ハンドシェイクを始める'],a:1}},
+      {f:2,t:0,l:'DNS 応答',tag:'UDP 53',d:'「203.0.113.5 です」'},
+      {f:0,t:3,l:'SYN',tag:'TCP 443',d:'送信元ポートは一時的な番号、宛先ポートは 443'},
+      {f:3,t:0,l:'SYN/ACK',tag:'TCP 443'},
+      {f:0,t:3,l:'ACK',tag:'TCP 443',d:'TCP の接続が確立する'},
+      {f:0,t:3,l:'TLS ハンドシェイク',tag:'TLS',d:'暗号化の準備（第09章）',ask:{q:'TCP の接続ができた。https の場合、HTTP リクエストの前に行うのは？',o:['ARP','TLS ハンドシェイク','もう一度 DNS 問い合わせ'],a:1}},
+      {f:0,t:3,l:'HTTP リクエスト（暗号化）',tag:'HTTP',d:'GET /users'},
+      {f:3,t:0,l:'HTTP レスポンス（暗号化）',tag:'HTTP',d:'JSON が返る'}]}
+  ]}
+};
+function initSeq(box){
+  var cfg=SEQS[box.getAttribute('data-seq')];if(!cfg)return;
+  var si=0,shown=0;
+  var tabs=el('div','tabs'),head=el('div','shead'),lanes=el('div','slanes'),info=el('div','sinfo'),ctl=el('div','ctl');
+  var prev=el('button','btn','◀ 戻る'),next=el('button','btn pri','次へ ▶'),all=el('button','btn','すべて表示'),reset=el('button','btn','最初から'),cnt=el('span','counter');
+  [prev,next,all,reset,cnt].forEach(function(x){ctl.appendChild(x);});
+  var predictOn=sget('predict',true),answered={},fb='';
+  var hasAsk=cfg.scen.some(function(s){return s.steps.some(function(x){return !!x.ask;});});
+  if(hasAsk){
+    var ptog=el('label','predtoggle','<input type="checkbox"'+(predictOn?' checked':'')+'>予想しながら進める');
+    ctl.insertBefore(ptog,cnt);
+    $('input',ptog).addEventListener('change',function(e){predictOn=e.target.checked;sset('predict',predictOn);});
+  }
+  if(cfg.scen.length>1){
+    cfg.scen.forEach(function(s,i){
+      var b=el('button',s.bad?'bad':'',esc(s.name));
+      b.addEventListener('click',function(){si=i;shown=0;answered={};render();});
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+  }
+  box.appendChild(head);box.appendChild(lanes);box.appendChild(info);box.appendChild(ctl);
+  function sc(){return cfg.scen[si];}
+  function acts(){return sc().actors||cfg.actors;}
+  function row(s,n,cur){
+    var r=el('div','srow'+(s.bad?' bad':'')+(cur?' cur':''));
+    if(s.note){r.appendChild(el('div','snote-in',esc(s.note)));return r;}
+    r.appendChild(el('div','slab',(s.tag?'<span class="stag">'+esc(s.tag)+'</span>':'')+'<b>'+esc(s.l)+'</b>'));
+    var tr=el('div','strack'),a=el('div','sarrow'),from,to;
+    if(s.t==='all'){from=0;to=n-1;a.className+=' bc';}
+    else{from=Math.min(s.f,s.t);to=Math.max(s.f,s.t);a.className+=(s.t>s.f?' r':' l');}
+    a.style.left=((from+0.5)/n*100)+'%';a.style.width=((to-from)/n*100)+'%';
+    tr.appendChild(a);r.appendChild(tr);
+    if(s.d)r.appendChild(el('div','sdesc','<span>'+esc(s.d)+'</span>'));
+    return r;
+  }
+  function askStep(s){
+    var key=si+':'+shown;
+    info.innerHTML='';var w=el('div','pred');
+    w.appendChild(el('div','pq2','予想してみよう：'+esc(s.ask.q)));
+    var po=el('div','popts');
+    s.ask.o.forEach(function(t,i){
+      var b=el('button','opt',esc(t));
+      b.addEventListener('click',function(){
+        answered[key]=true;
+        fb=i===s.ask.a?'<span style="color:var(--ok);font-weight:800">予想どおり！</span> ':'<span style="color:var(--ng);font-weight:800">予想と違った（正解は「'+esc(s.ask.o[s.ask.a])+'」）</span> ';
+        shown++;render();
+      });
+      po.appendChild(b);
+    });
+    w.appendChild(po);info.appendChild(w);next.disabled=true;
+  }
+  function render(){
+    var A=acts(),n=A.length,st=sc().steps;
+    $$('button',tabs).forEach(function(b,i){b.setAttribute('aria-pressed',i===si?'true':'false');});
+    head.innerHTML='';head.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+    A.forEach(function(a){head.appendChild(el('div','sactor'+(a.indexOf('攻撃者')>=0?' bad':''),esc(a)));});
+    lanes.innerHTML='';
+    for(var i=0;i<n;i++){var ln=el('div','sline');ln.style.left=((i+0.5)/n*100)+'%';lanes.appendChild(ln);}
+    for(var k=0;k<shown;k++){lanes.appendChild(row(st[k],n,k===shown-1));}
+    cnt.textContent=shown+' / '+st.length;
+    prev.disabled=shown===0;next.disabled=shown===st.length;all.disabled=next.disabled;reset.disabled=shown===0;
+    if(shown===0){info.textContent='「次へ」を押すと、やり取りが1つずつ進む。';}
+    else{var s=st[shown-1];info.innerHTML=fb+(s.note?'<strong>'+esc(s.note)+'</strong>':'<strong>'+esc(A[s.f])+' → '+(s.t==='all'?'全員':esc(A[s.t]))+'：'+esc(s.l)+'</strong>'+(s.d?'<br>'+esc(s.d):''));}
+    fb='';
+  }
+  prev.addEventListener('click',function(){if(shown>0){shown--;render();}});
+  next.addEventListener('click',function(){var st=sc().steps;if(shown>=st.length)return;var s=st[shown];if(predictOn&&s.ask&&!answered[si+':'+shown]){askStep(s);return;}shown++;render();});
+  all.addEventListener('click',function(){shown=sc().steps.length;render();});
+  reset.addEventListener('click',function(){shown=0;answered={};render();});
+  render();
+}
+$$('.seqx').forEach(initSeq);
+
+/* ---------- port drill ---------- */
+(function(){
+  var box=$('#drill');if(!box)return;
+  var P=[['22','SSH',3],['25','SMTP（メール転送）',3],['53','DNS',3],['80','HTTP',3],['110','POP3',3],['143','IMAP',3],['443','HTTPS',3],['587','サブミッション（メール送信の受付）',3],
+         ['20 / 21','FTP（データ / 制御）',2],['23','Telnet',2],['67 / 68','DHCP',2],['123','NTP',2],['161 / 162','SNMP',2],['389','LDAP',2],['465','SMTPS（メール送信の受付を TLS で）',2],['514','syslog',2],['993','IMAPS',2],['995','POP3S',2],['3389','RDP',2]];
+  var modes=[{k:'p2n',name:'番号 → プロトコル'},{k:'n2p',name:'プロトコル → 番号'}];
+  var pools=[{k:3,name:'★★★ だけ'},{k:2,name:'★★ まで'}];
+  var mode=sget('drillMode','p2n'),pool=sget('drillPool',3),ok=0,total=0,cur=null,done=false;
+  var miss=sget('miss',{}),weakEl=$('#drillWeak');
+  /* 間違えた番号ほど出やすくする（1回間違えるごとに出題率が上がり、正解すると下がる） */
+  function weighted(cand){var tot=0,ws=cand.map(function(x){var w=1+3*(miss[x[0]]||0);tot+=w;return w;});var r=Math.random()*tot;for(var i=0;i<cand.length;i++){r-=ws[i];if(r<0)return cand[i];}return cand[cand.length-1];}
+  function renderWeak(){
+    var ks=Object.keys(miss).filter(function(k){return miss[k]>0;}).sort(function(a,b){return miss[b]-miss[a];}).slice(0,6);
+    weakEl.textContent=ks.length?'苦手（多めに出題中）: '+ks.map(function(k){var p=P.filter(function(x){return x[0]===k;})[0];return k+' '+(p?p[1].replace(/（.*）/,''):'');}).join('、'):'間違えた番号は、正解するまで多めに出題される。';
+  }
+  var mbox=$('#drillMode'),q=$('#drillQ'),opts=$('#drillOpts'),res=$('#drillRes'),nx=$('#drillNext'),sc=$('#drillScore');
+  function tabsRender(){
+    mbox.innerHTML='';
+    modes.forEach(function(m){var b=el('button',null,esc(m.name));b.setAttribute('aria-pressed',m.k===mode?'true':'false');b.addEventListener('click',function(){mode=m.k;sset('drillMode',mode);tabsRender();ask();});mbox.appendChild(b);});
+    pools.forEach(function(p){var b=el('button',null,esc(p.name));b.setAttribute('aria-pressed',p.k===pool?'true':'false');b.addEventListener('click',function(){pool=p.k;sset('drillPool',pool);tabsRender();ask();});mbox.appendChild(b);});
+  }
+  function ask(){
+    var cand=P.filter(function(x){return x[2]>=pool;});
+    var pick=weighted(cand);
+    if(cur&&cand.length>1){var guard=0;while(pick===cur&&guard++<10){pick=weighted(cand);}}
+    cur=pick;done=false;
+    var others=shuffle(cand.filter(function(x){return x!==pick;})).slice(0,3);
+    var choices=shuffle([pick].concat(others));
+    q.innerHTML=mode==='p2n'?'このポート番号を使うのは？<span class="big">'+esc(pick[0])+'</span>':'このプロトコルのポート番号は？<span class="big" style="font-family:inherit;font-size:1.4rem">'+esc(pick[1])+'</span>';
+    opts.innerHTML='';res.textContent='';res.className='dres';
+    choices.forEach(function(c){
+      var b=el('button','opt',esc(mode==='p2n'?c[1]:c[0]));
+      b.addEventListener('click',function(){
+        if(done)return;done=true;total++;
+        var right=c===pick;if(right)ok++;
+        if(right){if(miss[pick[0]]){miss[pick[0]]--;if(!miss[pick[0]])delete miss[pick[0]];}}else{miss[pick[0]]=Math.min(5,(miss[pick[0]]||0)+1);}
+        sset('miss',miss);renderWeak();
+        b.classList.add(right?'ok':'ng');
+        $$('.opt',opts).forEach(function(o,idx){o.disabled=true;if(choices[idx]===pick)o.classList.add('ok');});
+        res.textContent=right?'正解':'不正解：'+pick[0]+' は '+pick[1];res.className='dres '+(right?'ok':'ng');
+        sc.textContent='正解 '+ok+' / '+total;
+      });
+      opts.appendChild(b);
+    });
+  }
+  nx.addEventListener('click',ask);
+  tabsRender();ask();sc.textContent='正解 0 / 0';renderWeak();
+})();
+
+/* ---------- protocol map ---------- */
+(function(){
+  var box=$('#pmap');if(!box)return;
+  var PM=[
+    {k:'IEEE 802.1X',pos:2,what:'ネットワークに接続する前の、端末・利用者の認証',range:'端末がスイッチや無線 LAN アクセスポイントにつながる時点（認証の判定は奥にある認証サーバが行う）'},
+    {k:'WPA3',pos:2,what:'無線 LAN 区間の暗号化（と接続時の認証）',range:'端末と無線 LAN アクセスポイントの間だけ'},
+    {k:'L2TP',pos:2,what:'L2 のフレーム（PPP）をトンネルで運ぶ。L2TP 自体は暗号化しないので、IPsec と組み合わせる（L2TP/IPsec）',range:'トンネルの両端の間'},
+    {k:'IPsec',pos:3,what:'IP パケットを暗号化・認証する。上で動くアプリを問わず（TCP も UDP も）まとめて守れる。VPN でよく使う',range:'トンネルの両端の間（拠点のルータ同士、PC と VPN 装置の間など）'},
+    {k:'TLS',pos:4.5,what:'TCP の上で、アプリのデータを暗号化する。HTTPS、SMTPS などに使う',range:'クライアントとサーバの間。途中の中継サーバで復号されると、その先は別の通信になる'},
+    {k:'SSH',pos:7,what:'リモートログインの通信を暗号化する',range:'SSH クライアントと SSH サーバの間'},
+    {k:'S/MIME・PGP',pos:7,what:'メール本文そのものを暗号化・署名する',range:'送信者から受信者まで。メールが何台のサーバを経由しても本文は守られる'},
+    {k:'DNSSEC',pos:7,what:'DNS の応答が改ざんされていないことを署名で確かめる（内容の暗号化はしない）',range:'署名されたデータを、受け取った側が検証する（第03章）'}
+  ];
+  var chips=$('#pchips'),stack=$('#pstack'),det=$('#pdetail');
+  var rows=[{n:7,t:'L7 アプリケーション層',c:'--l7'},{n:6,t:'L6 プレゼンテーション層',c:'--l6'},{n:5,t:'L5 セッション層',c:'--l5'},{n:4.5,t:'TCP の上（TLS）',gap:true},{n:4,t:'L4 トランスポート層',c:'--l4'},{n:3,t:'L3 ネットワーク層',c:'--l3'},{n:2,t:'L2 データリンク層',c:'--l2'},{n:1,t:'L1 物理層',c:'--l1'}];
+  var rowEls=rows.map(function(r){var d=el('div',r.gap?'gap':'',r.gap?'':esc(r.t));stack.appendChild(d);return d;});
+  function show(i){
+    var p=PM[i];
+    $$('button',chips).forEach(function(b,j){b.setAttribute('aria-pressed',j===i?'true':'false');});
+    rows.forEach(function(r,j){var d=rowEls[j],on=r.n===p.pos;d.classList.toggle('on',on);d.textContent=r.gap?(on?r.t:''):r.t;d.style.background=on&&!r.gap?'var('+r.c+')':'';});
+    var lv=p.pos===4.5?'TCP の上（L4 とアプリケーションの間）':'L'+p.pos+' '+rows.filter(function(r){return r.n===p.pos;})[0].t.replace(/^L\d /,'');
+    det.innerHTML='<dt>動く層</dt><dd><strong>'+esc(lv)+'</strong></dd><dt>何を守るか</dt><dd>'+esc(p.what)+'</dd><dt>守られる区間</dt><dd>'+esc(p.range)+'</dd>';
+  }
+  PM.forEach(function(p,i){var b=el('button',null,esc(p.k));b.addEventListener('click',function(){show(i);});chips.appendChild(b);});
+  show(3);
+})();
+
+/* ---------- ordering game (OSI 7 layers) ---------- */
+(function(){
+  var box=$('#order');if(!box)return;
+  var built=$('#ordBuilt'),pool=$('#ordPool'),res=$('#ordRes'),best=$('#ordBest');
+  var L=LAYERS.slice().reverse(),next=0,miss=0;
+  function bestTxt(){var b=sget('ordBest',null);best.textContent=b===null?'':'自己ベスト: ミス '+b+' 回';}
+  function start(){
+    next=0;miss=0;built.innerHTML='<div class="ph">ここに L1 から積み上がる</div>';res.textContent='';pool.innerHTML='';
+    shuffle(L.slice()).forEach(function(x){
+      var b=el('button',null,esc(x.name));
+      b.addEventListener('click',function(){
+        if(x===L[next]){
+          if(next===0)built.innerHTML='';
+          var d=el('div',null,'L'+x.n+' '+esc(x.name));d.style.background='var('+x.c+')';built.appendChild(d);b.remove();next++;
+          if(next===7){var prev=sget('ordBest',null);if(prev===null||miss<prev)sset('ordBest',miss);bestTxt();res.innerHTML=miss===0?'<span style="color:var(--ok)">完成！ ミスなし。物・デ・ネ・ト・セ・プ・ア</span>':'<span style="color:var(--ok)">完成！</span> ミス '+miss+' 回。もう一度やってミス 0 を目指そう';}
+          else{res.textContent='次は L'+(next+1)+' の層';}
+        }else{
+          miss++;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');res.innerHTML='<span style="color:var(--ng)">違う。次は L'+(next+1)+' の層（下から '+(next+1)+' 番目）</span>';
+        }
+      });
+      pool.appendChild(b);
+    });
+  }
+  $('#ordReset').addEventListener('click',start);
+  start();bestTxt();
+})();
+
+/* ---------- quizzes ---------- */
+var scored=$$('.quiz').filter(function(q){return !q.classList.contains('mini')&&!q.classList.contains('write');});
+var firstTry={};
+function recordQuiz(qz,right){
+  var i=scored.indexOf(qz);if(i<0||firstTry.hasOwnProperty(i))return;
+  firstTry[i]=right;
+  var keys=Object.keys(firstTry);
+  if(keys.length===scored.length){
+    var s=keys.filter(function(k){return firstTry[k];}).length,t=scored.length;
+    LOG.last={s:s,t:t,d:TODAY};if(!LOG.best||s>LOG.best.s)LOG.best={s:s,t:t,d:TODAY};sset('log',LOG);renderLog();
+  }
+}
+$$('.quiz').forEach(function(qz){
+  var exp=$('.qexp',qz),res=$('.qres',qz);
+  if(qz.classList.contains('write')){
+    var ta=$('textarea',qz),btn=$('.reveal',qz);
+    ta.addEventListener('input',function(){btn.disabled=ta.value.replace(/\s/g,'').length<10;});
+    btn.addEventListener('click',function(){exp.hidden=false;btn.disabled=true;btn.textContent='自分の答えと比べてみよう';});
+    var rb=$$('.rubric input',qz),rr=$('.rbres',qz);
+    rb.forEach(function(c){c.addEventListener('change',function(){var n=rb.filter(function(x){return x.checked;}).length;rr.textContent=n===rb.length?'採点ポイントをすべて押さえている':'採点ポイント '+n+' / '+rb.length+'。足りない要素を解説で確認しよう';});});
+    return;
+  }
+  var ans=qz.getAttribute('data-ans'),opts=$$('.opt',qz),answered=false;
+  var retry=el('button','btn','もう一度解く');retry.style.marginTop='8px';retry.hidden=true;
+  qz.appendChild(retry);
+  opts.forEach(function(o){
+    o.addEventListener('click',function(){
+      if(answered)return;answered=true;
+      var k=o.getAttribute('data-k'),right=k===ans;
+      recordQuiz(qz,right);
+      opts.forEach(function(x){x.disabled=true;if(x.getAttribute('data-k')===ans)x.classList.add('ok');});
+      if(!right)o.classList.add('ng');
+      res.hidden=false;res.className='qres '+(right?'ok':'ng');res.textContent=right?'正解！':'不正解。正解は '+ans;
+      exp.hidden=false;retry.hidden=false;
+    });
+  });
+  retry.addEventListener('click',function(){answered=false;opts.forEach(function(x){x.disabled=false;x.classList.remove('ok','ng');});res.hidden=true;exp.hidden=true;retry.hidden=true;});
+});
+
+/* ---------- checklist ---------- */
+function updateCk(){
+  $$('.ck').forEach(function(ck){
+    var cbs=$$('input[type=checkbox]',ck),n=cbs.filter(function(c){return c.checked;}).length;
+    $('.cnt',ck).textContent=n+' / '+cbs.length;$('.bar i',ck).style.width=(cbs.length?n/cbs.length*100:0)+'%';
+  });
+  renderLog();
+}
+$$('.ck input[type=checkbox]').forEach(function(cb){
+  var id=cb.getAttribute('data-id');
+  cb.checked=!!sget('chk:'+id,false);
+  cb.addEventListener('change',function(){sset('chk:'+id,cb.checked);updateCk();});
+});
+updateCk();
+})();
+</script>
+</body>
+</html>
