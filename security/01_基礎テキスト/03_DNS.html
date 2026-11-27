@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03. DNS</title>
+<meta name="description" content="情報処理安全確保支援士 基礎テキスト 第03章。DNSの階層構造と名前解決、リソースレコード、キャッシュポイズニング、オープンリゾルバ、DNSSEC、DoT/DoH。">
+<style>
+:root{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#f0eee8;--ink:#1d2127;--muted:#5d6570;--line:#dddad1;
+  --accent:#2457a6;--accent-soft:#e7eefa;--accent-ink:#ffffff;
+  --must:#b4361b;--must-bg:#fdebe5;--und:#8a5d00;--und-bg:#fcf3d9;--ref:#5d6570;--ref-bg:#eceef1;
+  --ok:#1f7a4d;--ok-bg:#e4f3ea;--ng:#b4231b;--ng-bg:#fbe8e6;
+  --tip:#1f7a4d;--tip-bg:#e6f4ec;--info:#2457a6;--info-bg:#e8eef9;--warn:#9a5600;--warn-bg:#fcefd9;--note:#5d6570;--note-bg:#eef0f2;
+  --d0:#3b3f8f;--d1:#2f6bc9;--d2:#0f7a89;--d3:#2b8452;--d4:#7a4cbd;
+  --code-bg:#1f2530;--code-ink:#e6e9ef;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}}
+:root[data-theme="dark"]{
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;font-size:16px;line-height:1.85}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+p{margin:.75em 0}
+ul,ol{padding-left:1.4em}
+li{margin:.25em 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+:not(pre)>code{background:var(--surface-2);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+pre{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:.82rem;line-height:1.7;margin:1em 0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
+
+.appbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.appbar .in{max-width:820px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.appbar .ttl{flex:1;min-width:0;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .ttl span{color:var(--muted);font-weight:600;margin-right:6px}
+.segctl{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.segctl button{border:0;background:transparent;border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.segctl button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;width:34px;height:32px;cursor:pointer;font-size:.95rem;line-height:1;flex:none}
+.progress{height:3px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.tocpanel{max-width:820px;margin:0 auto;padding:6px 12px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.tocpanel a{font-size:.8rem;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink)}
+.tocpanel[hidden]{display:none}
+
+.page{max-width:820px;margin:0 auto;padding:0 16px 80px}
+.hero{margin:18px 0 8px;padding:20px 18px 18px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--d0),var(--d1),var(--d2),var(--d3),var(--d4))}
+.hero .eyebrow{font-size:.78rem;color:var(--muted);margin:4px 0 0;letter-spacing:.04em}
+.hero h1{font-size:1.55rem;line-height:1.4;margin:.15em 0 .4em}
+.hero .one{font-size:1rem;margin:.6em 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0 0}
+.chip{font-size:.72rem;line-height:1.6;padding:1px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+h2{font-size:1.3rem;line-height:1.45;margin:2.4em 0 .7em;scroll-margin-top:70px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:.9rem}
+h3{font-size:1.08rem;line-height:1.5;margin:1.9em 0 .5em;padding-left:.6em;border-left:4px solid var(--accent);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h4{font-size:.95rem;margin:1.4em 0 .4em}
+.badge{display:inline-block;font-size:.7rem;font-weight:800;line-height:1.7;padding:0 8px;border-radius:6px;white-space:nowrap;vertical-align:middle}
+.badge.must{color:var(--must);background:var(--must-bg)}
+.badge.und{color:var(--und);background:var(--und-bg)}
+.badge.ref{color:var(--ref);background:var(--ref-bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1em 0;box-shadow:var(--shadow)}
+.callout{border-radius:12px;padding:11px 14px;margin:1em 0}
+.callout>.ct{font-weight:800;font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.callout>:last-child{margin-bottom:0}
+.callout p{margin:.35em 0}
+.callout.tip{background:var(--tip-bg)}.callout.tip>.ct{color:var(--tip)}
+.callout.info{background:var(--info-bg)}.callout.info>.ct{color:var(--info)}
+.callout.warn{background:var(--warn-bg)}.callout.warn>.ct{color:var(--warn)}
+.callout.note{background:var(--note-bg)}.callout.note>.ct{color:var(--note)}
+details.gloss{background:var(--info-bg);border-radius:12px;margin:1em 0}
+details.gloss>summary{cursor:pointer;padding:9px 14px;font-weight:800;font-size:.85rem;color:var(--info);list-style:none}
+details.gloss>summary::-webkit-details-marker{display:none}
+details.gloss>summary::before{content:"＋ ";}
+details.gloss[open]>summary::before{content:"－ ";}
+details.gloss dl{margin:0;padding:0 14px 10px}
+details.gloss dt{font-weight:700;margin-top:.4em}
+details.gloss dd{margin:0 0 0 1em;font-size:.93rem}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.6}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.nw{white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini .mh{font-weight:800;font-size:.9rem;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mini p{margin:.3em 0;font-size:.92rem}
+.muted{color:var(--muted)}
+.small{font-size:.84rem}
+.key3{display:grid;gap:8px;margin:1em 0;counter-reset:k}
+.key3 div{counter-increment:k;background:var(--must-bg);border-radius:12px;padding:10px 14px 10px 48px;position:relative;font-size:.95rem}
+.key3 div::before{content:counter(k);position:absolute;left:14px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--must);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.freq{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.freq i{width:8px;height:8px;border-radius:2px;background:var(--line)}
+.freq i.on{background:var(--accent)}
+body[data-filter="2"] [data-lv="1"]{display:none!important}
+body[data-filter="3"] [data-lv="1"],body[data-filter="3"] [data-lv="2"]{display:none!important}
+
+.ix{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:1.1em 0;box-shadow:var(--shadow)}
+.ix .ixh{font-size:.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;letter-spacing:.03em}
+.ix .ixh::before{content:"▶ 操作してみる  ";}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 12px;font-size:.84rem;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.counter{font-size:.8rem;color:var(--muted);margin-left:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.bad[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:#fff}
+.fld{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fld label{font-size:.78rem;font-weight:800;color:var(--muted)}
+.inp{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95rem;min-width:0}
+.inp.err{border-color:var(--ng);background:var(--ng-bg)}
+
+/* domain tree */
+.dtree{display:flex;flex-direction:column;gap:0;margin-top:10px}
+.dnode{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);position:relative;margin-left:calc(var(--i) * 14px)}
+.dnode+.dnode{margin-top:14px}
+.dnode+.dnode::before{content:"↓";position:absolute;top:-17px;left:14px;color:var(--muted);font-size:.8rem}
+.dnode .dn{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:#fff;border-radius:7px;padding:1px 8px;align-self:start;white-space:nowrap}
+.dnode .dk{font-weight:800;font-size:.84rem}
+.dnode .dd{grid-column:2;font-size:.8rem;color:var(--muted);line-height:1.55}
+
+/* zone reader */
+.zone td{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;white-space:nowrap;cursor:pointer}
+.zone tr.sel td{background:var(--accent-soft)}
+.zone td.ty{font-weight:800;color:var(--accent)}
+.zexp{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:.9rem;min-height:3em}
+
+/* drill */
+.drill .dq{font-size:1rem;font-weight:800;text-align:center;margin:6px 0 10px}
+.drill .dq .big{display:block;font-size:1.7rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);line-height:1.3}
+.drill .dopts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drill .dres{text-align:center;font-weight:800;margin-top:8px;min-height:1.5em;font-size:.92rem}
+.drill .dres.ok{color:var(--ok)}.drill .dres.ng{color:var(--ng)}
+.drill .weak{font-size:.78rem;color:var(--muted);margin-top:6px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;font-size:.88rem;font-weight:700;cursor:pointer;text-align:left;line-height:1.45}
+.opt:hover{border-color:var(--accent)}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.opt.ng{background:var(--ng-bg);border-color:var(--ng);color:var(--ng)}
+.opt:disabled{cursor:default}
+
+/* odds */
+.odds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media (max-width:640px){.odds{grid-template-columns:1fr}}
+.odds div{background:var(--surface-2);border-radius:10px;padding:8px 12px}
+.odds b{display:block;font-size:1.3rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.odds span{font-size:.76rem;color:var(--muted);font-weight:700}
+.oddsbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:6px}
+.oddsbar i{display:block;height:100%;background:var(--ng);transition:width .3s}
+
+/* chain of trust */
+.chain{display:flex;flex-direction:column;gap:0}
+.clink{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface);opacity:.45;transition:all .2s;position:relative}
+.clink+.clink{margin-top:16px}
+.clink+.clink::before{content:"↓ 保証";position:absolute;top:-19px;left:16px;font-size:.7rem;font-weight:800;color:var(--muted)}
+.clink .ch{font-weight:800;font-size:.9rem;display:flex;gap:6px;align-items:center}
+.clink .cd{font-size:.8rem;color:var(--muted);margin-top:2px}
+.clink.on{opacity:1;border-color:var(--ok)}
+.clink.on .ch::before{content:"✔";color:var(--ok)}
+.clink.fail{opacity:1;border-color:var(--ng);background:var(--ng-bg)}
+.clink.fail .ch::before{content:"✖";color:var(--ng)}
+.clink .zone-tag{font-size:.68rem;font-weight:800;border-radius:5px;padding:0 6px;color:#fff}
+
+/* threat matrix */
+.tm .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+@media (max-width:640px){.tm .tcards{grid-template-columns:1fr}}
+.tcard{border-radius:12px;padding:10px 12px;background:var(--surface-2)}
+.tcard .tt{font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.tcard .mk{font-size:1.4rem;font-weight:900;line-height:1}
+.tcard.o{background:var(--ok-bg)}.tcard.o .mk{color:var(--ok)}
+.tcard.x{background:var(--ng-bg)}.tcard.x .mk{color:var(--ng)}
+.tcard.p{background:var(--und-bg)}.tcard.p .mk{color:var(--und)}
+.tcard p{font-size:.84rem;margin:.3em 0 0}
+
+/* sequence stepper */
+.shead{display:grid;gap:4px;margin-bottom:4px}
+.sactor{background:var(--accent);color:var(--accent-ink);font-size:.7rem;font-weight:800;text-align:center;padding:5px 3px;border-radius:8px;line-height:1.3}
+.sactor.bad{background:var(--ng);color:#fff}
+.slanes{position:relative;min-height:40px;padding:6px 0 4px}
+.sline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
+.srow{position:relative;padding:6px 0 10px;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.slab{text-align:center;font-size:.84rem;line-height:1.4;position:relative;z-index:1}
+.slab b{background:var(--surface);padding:0 6px;border-radius:6px}
+.stag{display:inline-block;font-size:.66rem;font-weight:800;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:0 5px;margin-right:4px;vertical-align:middle}
+.strack{position:relative;height:12px}
+.sarrow{position:absolute;top:5px;height:2px;background:var(--accent)}
+.sarrow.r::after{content:"";position:absolute;right:-3px;top:-5px;border-left:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.sarrow.l::after{content:"";position:absolute;left:-3px;top:-5px;border-right:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.srow.bad .sarrow{background:var(--ng)}
+.srow.bad .sarrow.r::after{border-left-color:var(--ng)}
+.srow.bad .sarrow.l::after{border-right-color:var(--ng)}
+.srow.bad .slab b{color:var(--ng)}
+.sdesc{text-align:center;font-size:.76rem;color:var(--muted);line-height:1.45;position:relative;z-index:1;margin:2px 4%}
+.sdesc span{background:var(--surface);padding:0 4px}
+.snote-in{position:relative;z-index:1;margin:0 4%;text-align:center;font-size:.8rem;font-weight:800;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:5px 8px}
+.srow.bad .snote-in{background:var(--ng-bg);color:var(--ng)}
+.srow.cur .slab b{outline:2px solid var(--accent);outline-offset:1px}
+.srow.bad.cur .slab b{outline-color:var(--ng)}
+.sinfo{margin-top:6px;font-size:.88rem;background:var(--surface-2);border-radius:10px;padding:8px 12px;min-height:2.6em}
+
+/* quiz */
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1.4em 0;box-shadow:var(--shadow)}
+.quiz .qh{display:flex;gap:8px;align-items:baseline}
+.quiz .qn{flex:none;font-weight:900;color:var(--accent)}
+.quiz .qopts{display:grid;gap:6px;margin-top:10px}
+.quiz .opt b{display:inline-block;width:1.6em;color:var(--accent)}
+.quiz .opt.ok b,.quiz .opt.ng b{color:inherit}
+.qres{margin-top:10px;font-weight:900;font-size:.95rem}
+.qres.ok{color:var(--ok)}.qres.ng{color:var(--ng)}
+.qexp{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:.93rem}
+.qexp[hidden],.qres[hidden]{display:none}
+.quiz textarea{width:100%;min-height:84px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem;background:var(--surface-2);color:var(--ink);resize:vertical}
+.quiz .whint{font-size:.78rem;color:var(--muted)}
+.ansbox{background:var(--ok-bg);border-radius:10px;padding:8px 12px;margin:.6em 0;font-weight:700}
+.quiz.mini{padding:10px 14px;margin:1.3em 0;border-left:5px solid var(--und);box-shadow:none}
+.quiz.mini .qn{color:var(--und);font-size:.8rem}
+.quiz.mini .qopts{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+details.review{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1em 0}
+details.review>summary{cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem;list-style:none}
+details.review>summary::-webkit-details-marker{display:none}
+details.review>summary::before{content:"↺ ";color:var(--und)}
+details.review .rb{padding:0 14px 6px}
+ul.rubric{list-style:none;padding:0;margin:.4em 0}
+ul.rubric li{margin:.2em 0}
+ul.rubric label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer}
+ul.rubric input{margin-top:.45em;accent-color:var(--ok);flex:none}
+.rbres{font-weight:800;font-size:.85rem;color:var(--ok)}
+.pred .pq2{font-weight:800;margin-bottom:6px}
+.pred .popts{display:flex;flex-wrap:wrap;gap:6px}
+.pred .opt{padding:5px 10px}
+.predtoggle{font-size:.76rem;display:flex;gap:5px;align-items:center;color:var(--muted);cursor:pointer}
+
+details.flip{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.flip>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem}
+details.flip>summary::-webkit-details-marker{display:none}
+details.flip>summary::after{content:"タップで答え";display:block;font-size:.7rem;color:var(--muted);font-weight:700}
+details.flip[open]>summary::after{content:"";}
+details.flip .fb{padding:0 14px 12px;font-size:.9rem}
+details.flip .fb .mem{display:inline-block;margin-top:4px;background:var(--accent-soft);color:var(--accent);font-weight:800;border-radius:8px;padding:0 8px;font-size:.82rem}
+.flips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.flips{grid-template-columns:1fr}}
+
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.sheet{grid-template-columns:1fr}}
+.sheet .sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;line-height:1.6}
+.sheet .sc h5{margin:0 0 6px;font-size:.85rem;color:var(--accent)}
+.sheet .sc.wide{grid-column:1/-1}
+.sheet .sc p{margin:.2em 0}
+
+.ck{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1em 0;overflow:hidden}
+.ck .ckh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-2);font-weight:800;font-size:.9rem}
+.ck .ckh .cnt{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.ck .bar{height:4px;background:var(--line)}
+.ck .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.ck ul{list-style:none;margin:0;padding:0}
+.ck li{margin:0;border-top:1px solid var(--line)}
+.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 14px 4px;cursor:pointer;font-size:.92rem}
+.ck input{margin-top:.42em;width:18px;height:18px;flex:none;accent-color:var(--ok)}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.ck details.ka{margin:0 14px 8px 42px}
+.ck details.ka>summary{cursor:pointer;font-size:.76rem;font-weight:800;color:var(--accent);list-style:none;display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 10px}
+.ck details.ka>summary::-webkit-details-marker{display:none}
+.ck details.ka[open]>summary{background:var(--accent-soft)}
+.ck details.ka .kb{font-size:.88rem;background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-top:4px;line-height:1.65}
+.slog{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:.8rem}
+.slog b{font-weight:800}
+.slog .tipline{flex-basis:100%;color:var(--muted);font-size:.78rem;line-height:1.5}
+.navfoot{display:flex;justify-content:space-between;gap:10px;margin-top:3em;padding-top:1em;border-top:1px solid var(--line);font-size:.9rem}
+.navfoot a{font-weight:800;text-decoration:none}
+/* break point */
+.breakpt{display:flex;align-items:center;gap:10px;margin:2.6em 0 0;color:var(--muted);font-size:.8rem;font-weight:800;text-align:center}
+.breakpt::before,.breakpt::after{content:"";flex:1;height:1px;background:var(--line)}
+/* config sandbox */
+.sbx .set{display:grid;gap:6px}
+.sbx .sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--surface-2);border-radius:10px;padding:7px 10px}
+@media (max-width:640px){.sbx .sr{grid-template-columns:1fr}}
+.sbx .sr .lab{font-size:.85rem;font-weight:700}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg2 button{border:0;background:var(--surface);padding:4px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.rk{display:grid;gap:6px;margin-top:12px}
+.rk .r{display:grid;grid-template-columns:2.2em 1fr;gap:2px 8px;align-items:start;background:var(--surface-2);border-radius:10px;padding:7px 10px}
+.rk .r .m{font-size:1.25rem;font-weight:900;line-height:1.2;text-align:center}
+.rk .r.o .m{color:var(--ok)}.rk .r.x .m{color:var(--ng)}.rk .r.p .m{color:var(--und)}
+.rk .r.o{background:var(--ok-bg)}.rk .r.x{background:var(--ng-bg)}
+.rk .r .s{font-weight:800;font-size:.86rem}
+.rk .r .w{grid-column:2;font-size:.82rem;line-height:1.5}
+.sbxscore{margin-top:10px;font-weight:900;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.sbxscore.done{background:var(--ok-bg);color:var(--ok)}
+</style>
+</head>
+<body data-filter="1">
+
+<header class="appbar">
+  <div class="in">
+    <div class="ttl"><span>03</span>DNS</div>
+    <div class="segctl" role="group" aria-label="覚える度で絞り込む">
+      <button class="fbtn" data-f="1" aria-pressed="true">全部</button>
+      <button class="fbtn" data-f="2" aria-pressed="false">★★以上</button>
+      <button class="fbtn" data-f="3" aria-pressed="false">★★★</button>
+    </div>
+    <button class="iconbtn" id="tocBtn" aria-expanded="false" aria-label="目次">☰</button>
+    <button class="iconbtn" id="themeBtn" aria-label="ライト・ダーク切り替え">◐</button>
+  </div>
+  <div class="tocpanel" id="tocPanel" hidden></div>
+  <div class="progress"><i id="progress"></i></div>
+</header>
+
+<main class="page">
+<noscript><div class="callout warn"><div class="ct">JavaScript が無効です</div><p>本文は読めますが、図の操作・採点・チェックリストの保存は動きません。ビューアの設定で JavaScript を有効にしてください。</p></div></noscript>
+
+<section class="hero">
+  <p class="eyebrow">情報処理安全確保支援士 基礎テキスト ／ 1か月目：ネットワーク</p>
+  <h1>03. DNS</h1>
+  <p class="one">DNS は「名前から IP アドレスを調べる」インターネットの電話帳である。世界中の DNS サーバが<strong>階層構造で分担し、答えをキャッシュ（一時保存）して</strong>動いている。この「分担」と「キャッシュ」がそのまま攻撃の狙いどころになり、<strong>偽の答えを覚えさせる攻撃</strong>や、<strong>DNS サーバを踏み台にする攻撃</strong>が生まれる。</p>
+  <div class="chips">
+    <span class="chip">通読 約75分</span><span class="chip">重要度 高</span>
+    <span class="chip">A-1 16</span><span class="chip">A-2 16-3 / 23-2 / 25-4 / 25-6</span><span class="chip">B 3-5</span>
+  </div>
+</section>
+<div class="slog" id="slog"></div>
+
+<details class="review" open>
+  <summary>前の章の復習（3問）— 読み始める前に、02章を思い出す</summary>
+  <div class="rb">
+    <div class="quiz mini" data-ans="イ">
+      <div class="qh"><span class="qn">02章</span><div>/26 のサブネットのホスト数は？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>30</button><button class="opt" data-k="イ"><b>イ</b>62</button><button class="opt" data-k="ウ"><b>ウ</b>64</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>/26 のブロックサイズは 64。ネットワークアドレスとブロードキャストアドレスを引いて 62。</p></div>
+    </div>
+    <div class="quiz mini" data-ans="ア">
+      <div class="qh"><span class="qn">02章</span><div>プライベート IP アドレスはどれ？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>172.31.0.1</button><button class="opt" data-k="イ"><b>イ</b>172.32.0.1</button><button class="opt" data-k="ウ"><b>ウ</b>192.169.0.1</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>172.16.0.0/12 は 172.16〜172.31。172.32 と 192.169 は範囲外。</p></div>
+    </div>
+    <div class="quiz mini" data-ans="ウ">
+      <div class="qh"><span class="qn">02章</span><div>不正な DHCP サーバが PC に設定させて、通信を乗っ取るのに使うのは？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>MAC アドレス</button><button class="opt" data-k="イ"><b>イ</b>サブネットマスクだけ</button><button class="opt" data-k="ウ"><b>ウ</b>デフォルトゲートウェイと DNS サーバ</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>攻撃者のデフォルトゲートウェイや <strong>DNS サーバ</strong>を設定させる。偽の DNS サーバを使わされると、正しい URL を打っても偽サイトに誘導される。この章では、その DNS の仕組みと攻撃を詳しく見る。</p></div>
+    </div>
+  </div>
+</details>
+
+<div class="callout note">
+  <div class="ct">この章の読み方</div>
+  <p><span class="badge must">★★★ 暗記</span> 試験で直接問われる　<span class="badge und">★★ 理解</span> 説明できれば解ける　<span class="badge ref">★ 参考</span> 覚えなくてよい。上のバーで表示を絞り込める。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="web">Web開発で言うと</h2>
+<p>独自ドメインでサービスを公開したことがあれば、DNS の管理画面（Route 53、Cloudflare、お名前.com など）で次のような設定をしたはずだ。</p>
+<pre><code>example.com.        A      203.0.113.5           ← サイトのサーバ
+www.example.com.    CNAME  example.com.          ← www 付きも同じ所へ
+example.com.        MX     10 mail.example.com.  ← メールの受け取り先
+example.com.        TXT    "google-site-verification=..."  ← ドメインの所有確認</code></pre>
+<div class="grid3">
+  <div class="mini"><div class="mh">「反映されない」問題</div><p>レコードを変えたのに古いサーバに行き続ける。原因は<strong>キャッシュ</strong>と <strong>TTL</strong>（第5節）</p></div>
+  <div class="mini"><div class="mh">所有確認の TXT</div><p>「指定の文字列を TXT に書けた人＝そのドメインの管理者」という確認方法。DNS を書き換えられると、<strong>ドメインを乗っ取られたのと同じ</strong></p></div>
+  <div class="mini"><div class="mh">localhost の正体</div><p><code>localhost</code> が 127.0.0.1 になるのは、DNS に問い合わせる前に、OS が <strong>hosts ファイル</strong>や OS 内部の設定で名前を決めているから（第10節）</p></div>
+</div>
+<p>この章では、管理画面の裏で世界中の DNS サーバがどう協力して答えを返しているか、そしてそこにどんな攻撃の余地があるかを見ていく。<strong>「DNS の答えを信じてアクセスする」という前提が崩れると、HTTPS 以前の段階で利用者を偽サイトに連れて行ける</strong>点が重要である。</p>
+
+<!-- ============================================================ -->
+<h2 id="pos">試験での位置づけ</h2>
+<div class="grid3">
+  <div class="mini"><div class="mh">科目A-1 <span class="freq"><i class="on"></i><i class="on"></i><i></i></span></div><p>DNS の役割、リソースレコードの種類、名前解決の仕組み</p></div>
+  <div class="mini"><div class="mh">科目A-2 <span class="freq"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><p>DNS キャッシュポイズニングと対策、DNSSEC の役割、オープンリゾルバ、DNS リフレクション攻撃</p></div>
+  <div class="mini"><div class="mh">科目B <span class="freq"><i class="on"></i><i class="on"></i><i></i></span></div><p>社内 DNS サーバの構成見直し（権威とキャッシュの分離、再帰問い合わせの制限）、メール認証（第05章）の前提</p></div>
+</div>
+<p class="small muted">※ 頻度は旧制度の出題傾向から見た目安。新制度の出題実績はまだない。</p>
+<h4>これだけは覚える3つ</h4>
+<div class="key3">
+  <div><strong>キャッシュ DNS サーバ</strong>（利用者の代わりに調べて覚える）と<strong>権威 DNS サーバ</strong>（自分のドメインの正解を持つ）の違いと、<strong>再帰問い合わせ・反復問い合わせ</strong></div>
+  <div><strong>DNS キャッシュポイズニング</strong>（偽の答えを覚えさせる）と、その対策（送信元ポートのランダム化、DNSSEC、再帰問い合わせの制限）</div>
+  <div><strong>DNSSEC は改ざんを検知する（暗号化はしない）</strong>、<strong>DoT・DoH は通信を暗号化する</strong>という役割の違い</div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s1"><span class="no">1</span>DNS はなぜ必要か <span class="badge und">★★ 理解</span></h2>
+<p>通信は IP アドレスで行う（第01・02章）が、人間が <code>203.0.113.5</code> のような数字を覚えるのは難しい。また、サーバを引っ越して IP アドレスが変わるたびに、利用者全員に新しい番号を伝えるわけにもいかない。そこで、<strong>覚えやすい名前（ドメイン名）と IP アドレスの対応を、ネットワーク上で問い合わせられる仕組み</strong>が DNS（Domain Name System）である。</p>
+<p>世界中のすべての名前を1台のサーバで管理するのは不可能なので、DNS は<strong>名前を階層に分け、階層ごとに管理者を分担する</strong>（次節）。さらに、同じ問い合わせを何度も世界中に投げないよう、<strong>答えを一定時間キャッシュする</strong>。この2つが DNS を支える工夫であり、同時に攻撃の狙いどころでもある。</p>
+<div class="callout tip"><div class="ct">使うポート（第01章の復習）</div><p>DNS は <strong>UDP の 53 番</strong>が基本。応答が大きいときやゾーン転送（第7節）は <strong>TCP の 53 番</strong>を使う。</p></div>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s2"><span class="no">2</span>ドメイン名の階層構造 <span class="badge must">★★★ 暗記</span></h2>
+<p>ドメイン名は <code>.</code> で区切られた<strong>右側ほど上位</strong>の階層になっている。一番上は名前を持たない<strong>ルート</strong>で、その下に <code>com</code>・<code>jp</code> などの <strong>TLD（Top Level Domain：トップレベルドメイン）</strong>、さらにその下に組織のドメインが続く。</p>
+<div class="ix" id="dn">
+  <div class="ixh">ドメイン名を入れると、階層に分解して見せる</div>
+  <div class="fld"><input class="inp" id="dnIn" value="www.example.co.jp" style="flex:1;min-width:12em" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="ctl"><button class="btn" data-dn="www.example.com">www.example.com</button><button class="btn" data-dn="www.example.co.jp">www.example.co.jp</button><button class="btn" data-dn="mail.tokyo.example.jp">mail.tokyo.example.jp</button></div>
+  <div id="dnOut"></div>
+</div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>FQDN（Fully Qualified Domain Name：完全修飾ドメイン名）</dt><dd>ホスト名からルートまでを省略せずに書いた名前。例: <code>www.example.com.</code>（末尾の <code>.</code> がルート。普段は省略する）。</dd>
+  <dt>ゾーン</dt><dd>ある管理者が責任を持つ範囲。たとえば <code>example.com</code> のゾーンの管理者は、<code>www.example.com</code> や <code>mail.example.com</code> の情報を決められる。</dd>
+  <dt>委任</dt><dd>上位の管理者が、下位のドメインの管理を別の管理者に任せること。<code>com</code> の管理者は <code>example.com</code> の管理を example 社に委任し、「example.com のことはこのサーバに聞いて」という情報（NS レコード）だけを持つ。</dd>
+</dl></details>
+<div class="callout note" data-lv="1"><div class="ct">ルートサーバ <span class="badge ref">★ 参考</span></div><p>ルートサーバは A〜M の13系統があり、それぞれがエニーキャスト（第02章）で世界中の多数の拠点に置かれている。「ルートサーバは世界に13台しかない」は誤り。</p></div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div><code>www.example.com</code> の TLD はどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>com</button><button class="opt" data-k="イ"><b>イ</b>example</button><button class="opt" data-k="ウ"><b>ウ</b>www</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>ドメイン名は右ほど上位。ルートのすぐ下、一番右の <code>com</code> が TLD。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s3"><span class="no">3</span>名前解決の流れ <span class="badge must">★★★ 暗記</span></h2>
+<p>PC が <code>www.example.com</code> の IP アドレスを知りたいとき、登場するのは3種類の役者である。</p>
+<div class="grid3">
+  <div class="mini" style="border-top:4px solid var(--d1)"><div class="mh">スタブリゾルバ</div><p>PC やスマホの OS に入っている、問い合わせを出すだけの部品。自分では調べ回らない</p></div>
+  <div class="mini" style="border-top:4px solid var(--d2)"><div class="mh">キャッシュ DNS サーバ</div><p>フルサービスリゾルバとも呼ぶ。利用者の代わりに<strong>調べ回り</strong>、答えを<strong>キャッシュ</strong>する。社内や通信事業者が用意する</p></div>
+  <div class="mini" style="border-top:4px solid var(--d3)"><div class="mh">権威 DNS サーバ</div><p>コンテンツサーバとも呼ぶ。<strong>自分のゾーンの正解</strong>を持ち、聞かれたら答える。ルート・TLD・各組織のサーバがこれに当たる</p></div>
+</div>
+<p>問い合わせ方にも2種類ある。<strong>スタブリゾルバ → キャッシュ DNS サーバは「再帰問い合わせ」</strong>（最終的な答えを持ってきて、という頼み方）、<strong>キャッシュ DNS サーバ → 権威 DNS サーバは「反復問い合わせ」</strong>（知っている範囲で答えて、という聞き方）である。</p>
+<div class="ix seqx" data-seq="resolve"><div class="ixh">「予想しながら進める」をオンのまま、1ステップずつ進める。タブで「キャッシュがあるとき」も比べる</div></div>
+<div class="callout tip"><div class="ct">覚え方</div><p><strong>再帰</strong>＝「全部まかせた（最後まで調べてきて）」。<strong>反復</strong>＝「上から順に何度も聞き直す」。再帰問い合わせを受けて調べ回るのがキャッシュ DNS サーバ、と結びつける。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>PC（スタブリゾルバ）からの<strong>再帰問い合わせ</strong>を受けて、代わりに調べ回るのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>ルートサーバ</button><button class="opt" data-k="イ"><b>イ</b>キャッシュ DNS サーバ</button><button class="opt" data-k="ウ"><b>ウ</b>権威 DNS サーバ</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>キャッシュ DNS サーバ（フルサービスリゾルバ）。ルートや権威 DNS サーバは、反復問い合わせに「知っている範囲」で答えるだけで、代わりに調べ回ることはしない。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s4"><span class="no">4</span>キャッシュ DNS サーバと権威 DNS サーバ <span class="badge must">★★★ 暗記</span></h2>
+<div class="tw"><table>
+  <tr><th></th><th>キャッシュ DNS サーバ</th><th>権威 DNS サーバ</th></tr>
+  <tr><td class="nw">別名</td><td>フルサービスリゾルバ</td><td>コンテンツサーバ</td></tr>
+  <tr><td class="nw">役割</td><td>利用者の代わりに調べ回り、答えをキャッシュする</td><td>自分のゾーンの正解を答える</td></tr>
+  <tr><td class="nw">受ける問い合わせ</td><td><strong>再帰問い合わせ</strong>（利用者から）</td><td>反復問い合わせ（キャッシュ DNS サーバから）</td></tr>
+  <tr><td class="nw">誰に答えるべきか</td><td><strong>自組織の利用者だけ</strong></td><td><strong>インターネット上の誰にでも</strong>（自分のドメインを引いてもらうため）</td></tr>
+  <tr><td class="nw">置き場所の例</td><td>社内 LAN、通信事業者</td><td>DMZ、クラウドの DNS サービス</td></tr>
+</table></div>
+<p>「誰に答えるべきか」が正反対であることに注目する。この違いが、次の2つの設計原則につながる。</p>
+<div class="grid2">
+  <div class="mini" style="border-color:var(--accent)"><div class="mh">原則1：キャッシュ DNS サーバは、自組織からの再帰問い合わせだけに応答する <span class="badge must">★★★</span></div><p>誰からの再帰問い合わせにも答えてしまう状態を<strong>オープンリゾルバ</strong>と呼び、攻撃の踏み台や標的になる（第6・7節）</p></div>
+  <div class="mini" style="border-color:var(--accent)"><div class="mh">原則2：権威とキャッシュを別のサーバに分ける <span class="badge und">★★</span></div><p>1台で兼ねると、外に公開する権威の役割のために、キャッシュの役割まで外から触れる状態になりやすい。分ければ、キャッシュ DNS サーバは外からの問い合わせを一切受けない設定にできる</p></div>
+</div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>インターネット上の誰からの問い合わせにも答える必要があるのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>自社ドメインの権威 DNS サーバ</button><button class="opt" data-k="イ"><b>イ</b>社内のキャッシュ DNS サーバ</button><button class="opt" data-k="ウ"><b>ウ</b>両方</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>権威 DNS サーバは、世界中のキャッシュ DNS サーバから自社ドメインを引いてもらうために、誰にでも答える。キャッシュ DNS サーバは自組織の利用者だけに答える。逆にするとオープンリゾルバになる。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s5"><span class="no">5</span>リソースレコードと TTL <span class="badge must">★★★ 暗記</span></h2>
+<p>権威 DNS サーバが持つ情報の1行1行を<strong>リソースレコード</strong>（RR）と呼ぶ。ゾーンの情報をまとめたものが<strong>ゾーンファイル</strong>である。</p>
+<div class="ix" id="zoneBox">
+  <div class="ixh">ゾーンファイルの行をタップすると、意味が出る（横にスクロールできる）</div>
+  <div class="tw zone"><table id="zoneTbl">
+    <tr><th>名前</th><th>TTL</th><th>タイプ</th><th>値</th></tr>
+  </table></div>
+  <div class="zexp" id="zoneExp">行をタップする</div>
+</div>
+<div class="tw"><table>
+  <tr><th>タイプ</th><th>意味</th><th>覚える度</th></tr>
+  <tr><td class="mono">A</td><td>名前 → <strong>IPv4</strong> アドレス</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">AAAA</td><td>名前 → <strong>IPv6</strong> アドレス</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">CNAME</td><td>別名。「この名前は、あの名前と同じ」</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">MX</td><td>そのドメイン宛ての<strong>メールを受け取るサーバ</strong>（優先度付き。第05章）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">NS</td><td>そのゾーンの<strong>権威 DNS サーバ</strong></td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">PTR</td><td><strong>逆引き</strong>。IP アドレス → 名前</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">TXT</td><td>任意の文字列。<strong>SPF・DKIM・DMARC</strong>（第05章）やドメインの所有確認に使う</td><td><span class="badge must">★★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">SOA</td><td>ゾーンの管理情報（管理者、シリアル番号、更新間隔など）</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="1"><td class="mono">CAA</td><td>そのドメインの証明書を発行してよい認証局（第08章）</td><td><span class="badge ref">★</span></td></tr>
+  <tr data-lv="1"><td class="mono">DNSKEY・RRSIG・DS</td><td>DNSSEC 用（第8節）</td><td><span class="badge ref">★</span></td></tr>
+</table></div>
+
+<div class="ix drill" id="rrDrill">
+  <div class="ixh">レコードタイプのドリル（間違えたものほど多く出題される）</div>
+  <div class="tabs" id="rrMode"></div>
+  <div class="dq" id="rrQ"></div>
+  <div class="dopts" id="rrOpts"></div>
+  <div class="dres" id="rrRes"></div>
+  <div class="weak" id="rrWeak"></div>
+  <div class="ctl"><button class="btn pri" id="rrNext">次の問題 ▶</button><span class="counter" id="rrScore"></span></div>
+</div>
+
+<h3>TTL とキャッシュ <span class="badge must">★★★ 暗記</span></h3>
+<p>各レコードには <strong>TTL（Time To Live：秒単位）</strong>が付いていて、キャッシュ DNS サーバは<strong>その時間だけ答えを覚えておき、再び聞かれたら権威 DNS サーバに問い合わせずに答える</strong>。第01章の IP ヘッダの TTL（通過できるルータの台数）とは別物なので混同しない。</p>
+<div class="grid2">
+  <div class="mini"><div class="mh">TTL を長くすると</div><p>問い合わせが減り、速く・権威 DNS サーバの負荷も小さい</p><p class="muted">ただし IP アドレスを変えても、古い答えが長く残る。<strong>偽の答えを覚えさせられたときの被害も長引く</strong></p></div>
+  <div class="mini"><div class="mh">TTL を短くすると</div><p>変更がすぐ行き渡る</p><p class="muted">ただし問い合わせが増え、権威 DNS サーバの負荷が上がる</p></div>
+</div>
+<div class="callout tip"><div class="ct">実務の定番</div><p>サーバ移転の前に TTL を短くしておき、移転後に元に戻す。Web 開発で「DNS が反映されない」と言われる現象の正体は、ほとんどがこのキャッシュである。</p></div>
+<div class="callout note" data-lv="1"><div class="ct">CNAME の制約 <span class="badge ref">★ 参考</span></div><p>CNAME を置いた名前には、ほかのレコードを置けない。そのため、ゾーンの頂点（<code>example.com</code> 自体。SOA や NS がある）には CNAME を置けない。クラウドの DNS サービスが独自の「エイリアス」機能を用意しているのはこのため。</p></div>
+
+<div class="quiz mini" data-ans="ウ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>メールサーバの IP アドレスから、そのサーバのドメイン名を調べるときに使うレコードは？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>A</button><button class="opt" data-k="イ"><b>イ</b>MX</button><button class="opt" data-k="ウ"><b>ウ</b>PTR</button><button class="opt" data-k="エ"><b>エ</b>CNAME</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>IP アドレス → 名前は逆引きで、PTR レコードを使う。受信側のメールサーバが、送ってきた相手の IP アドレスを逆引きして、正しく設定されたサーバかを確かめるのに使われる（第05章）。MX は「メールの受け取り先」を示すレコード。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<div class="breakpt">前半ここまで（約35分）。続きは日を改めてもよい ― 後半は攻撃と対策</div>
+<h2 id="s6"><span class="no">6</span>DNS キャッシュポイズニング <span class="badge must">★★★ 暗記</span></h2>
+<p>キャッシュ DNS サーバに<strong>偽の答えを覚えさせる</strong>攻撃。一度覚えさせると、TTL の間、そのキャッシュ DNS サーバを使う<strong>全員</strong>が攻撃者の用意したサーバに誘導される。利用者は正しい URL を入力しているので、気づきにくい。</p>
+<p>キャッシュ DNS サーバは、問い合わせに付けた<strong>ID（16ビット）と送信元ポート番号</strong>が一致する応答を「自分の問い合わせへの答え」として受け入れる（ほかに、問い合わせた名前や、応答の送信元が問い合わせ先の IP アドレスかどうかも照合する）。UDP には接続の確認がなく（第01章）、送信元 IP アドレスも偽装できる（第02章）ので、攻撃者は<strong>送信元を権威 DNS サーバに偽装し、本物の答えより先に、ID とポート番号を当てた偽の応答を届ければよい</strong>。外から見えない ID とポート番号を当てるのが、攻撃のいちばんの難所になる。</p>
+<div class="ix seqx" data-seq="poison"><div class="ixh">タブで「基本の手口」と「カミンスキー攻撃」を切り替える</div></div>
+
+<section data-lv="2">
+<h3>なぜ送信元ポートのランダム化が効くのか <span class="badge und">★★ 理解</span></h3>
+<p>攻撃者は ID と送信元ポート番号を当てる必要がある。ポート番号が毎回同じなら、当てるのは ID だけでよい。</p>
+<div class="ix" id="odds">
+  <div class="ixh">送信元ポートのランダム化を切り替えて、当てるべき組み合わせの数を比べる</div>
+  <div class="tabs" id="oddsTabs"></div>
+  <div class="odds" id="oddsOut"></div>
+  <p class="small muted" style="margin:.5em 0 0">※ 使えるポートを 1024〜65535 の約6.4万通りとした概算。偽の応答1個が当たる確率の目安。</p>
+</div>
+<p>ただし、ランダム化は<strong>当たりにくくするだけ</strong>で、偽の応答を見抜けるわけではない。根本的な対策は、答えが本物かを署名で確かめる <strong>DNSSEC</strong>（第8節）である。</p>
+</section>
+
+<h3>キャッシュポイズニングの対策 <span class="badge must">★★★ 暗記</span></h3>
+<div class="key3">
+  <div><strong>送信元ポート番号のランダム化</strong>：ID と合わせて当てるべき組み合わせを増やし、偽の応答が当たりにくくする</div>
+  <div><strong>DNSSEC の導入（署名の検証）</strong>：偽の応答を署名の不一致で見抜いて捨てる</div>
+  <div><strong>キャッシュ DNS サーバへの再帰問い合わせを自組織に限定する</strong>：外部の攻撃者が自由に問い合わせを出させて試行を繰り返すことを防ぐ。権威 DNS サーバとの分離もこの一環</div>
+</div>
+<div class="callout note" data-lv="2"><div class="ct">対策は組み合わせる <span class="badge und">★★</span></div><p>再帰問い合わせを社内に限定しても、社内の利用者に問い合わせを起こさせる手口（攻撃者の Web ページに、狙った名前の画像を大量に埋め込むなど）は残る。だから3つの対策は<strong>どれか1つではなく組み合わせて</strong>使う。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>キャッシュポイズニングで、攻撃者が偽の応答に正しく設定しなければならないのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>キャッシュ DNS サーバの MAC アドレス</button><button class="opt" data-k="イ"><b>イ</b>問い合わせの ID と送信元ポート番号</button><button class="opt" data-k="ウ"><b>ウ</b>TLS の証明書</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>キャッシュ DNS サーバは、ID と（問い合わせに使った）送信元ポート番号が一致する応答を受け入れる。だから送信元ポートをランダムにすると、当てるのが格段に難しくなる。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s7"><span class="no">7</span>オープンリゾルバと DNS リフレクション攻撃 <span class="badge must">★★★ 暗記</span></h2>
+<p><strong>オープンリゾルバ</strong>とは、インターネット上の<strong>誰からの再帰問い合わせにも答えてしまう</strong>キャッシュ DNS サーバのこと。設定ミスで生まれることが多い。オープンリゾルバには2つの危険がある。</p>
+<div class="grid2">
+  <div class="mini"><div class="mh">① キャッシュポイズニングの標的になる</div><p>外部の攻撃者が好きなだけ問い合わせを出させ、偽の応答を送り込む試行を繰り返せる</p></div>
+  <div class="mini"><div class="mh">② DDoS 攻撃の踏み台になる</div><p>送信元を被害者に偽装した問い合わせを送ると、大きな応答が被害者に届く（<strong>DNS リフレクション攻撃</strong>。応答が問い合わせより何倍も大きくなる点を強調して <strong>DNS アンプ攻撃</strong>とも呼ぶ）</p></div>
+</div>
+<div class="ix seqx" data-seq="amp"><div class="ixh">DNS リフレクション（アンプ）攻撃の流れ</div></div>
+<div class="callout warn"><div class="ct">対策</div><p>キャッシュ DNS サーバは、<strong>自組織のネットワークからの再帰問い合わせだけに応答する</strong>よう設定する。DDoS 攻撃そのものの対策は第13章で扱う。</p></div>
+<div class="callout note" data-lv="1"><div class="ct">権威 DNS サーバも悪用されうる <span class="badge ref">★ 参考</span></div><p>権威 DNS サーバは誰にでも答える必要があるので、自分のゾーンの名前についての問い合わせでリフレクション攻撃に使われることもある。同じ相手への応答の回数を制限する仕組み（応答レート制限：RRL）で被害を抑える。</p></div>
+
+<section data-lv="2">
+<h3>ゾーン転送の制限 <span class="badge und">★★ 理解</span></h3>
+<p>権威 DNS サーバは、故障に備えて複数台（プライマリとセカンダリ）で運用し、ゾーンの情報を丸ごとコピーする。これを<strong>ゾーン転送</strong>と呼ぶ（TCP の 53 番）。ゾーン転送を誰にでも許すと、<strong>組織のホスト名と IP アドレスの一覧が攻撃者に渡り、偵察に使われる</strong>。ゾーン転送は、セカンダリサーバの IP アドレスからだけ許可する。</p>
+</section>
+
+<div class="quiz mini" data-ans="ウ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>DNS リフレクション攻撃で、大きな応答が被害者に届くのはなぜか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>被害者が DNS サーバだから</button><button class="opt" data-k="イ"><b>イ</b>攻撃者が被害者のパスワードを盗んだから</button><button class="opt" data-k="ウ"><b>ウ</b>問い合わせの送信元 IP アドレスが被害者に偽装されているから</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>UDP の問い合わせは送信元 IP アドレスを偽装できる（第02章の IP スプーフィング）。オープンリゾルバは「送信元」に応答するので、偽装された被害者に応答が殺到する。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8"><span class="no">8</span>DNSSEC <span class="badge must">★★★ 暗記</span></h2>
+<p><strong>DNSSEC</strong>（DNS Security Extensions）は、ゾーンの管理者がレコードに<strong>デジタル署名</strong>を付けておき（権威 DNS サーバは答えと一緒に署名も返す）、受け取った側（主にキャッシュ DNS サーバ）が署名を検証することで、<strong>答えが本物の管理者から来たもので、途中で書き換えられていないこと</strong>を確かめる仕組みである。デジタル署名の仕組みそのものは第08章で詳しく扱う。</p>
+<div class="key3">
+  <div>DNSSEC で分かるのは<strong>「出どころが正しいこと」と「改ざんされていないこと」</strong>。キャッシュポイズニングの偽の応答は、署名が合わないので捨てられる</div>
+  <div>DNSSEC は<strong>暗号化しない</strong>。問い合わせの内容（どのサイトを見ようとしているか）は、途中で見られる</div>
+  <div>検証は主に<strong>キャッシュ DNS サーバが行う</strong>。権威 DNS サーバ側が署名し、キャッシュ DNS サーバ側が検証を有効にして、初めて効果がある</div>
+</div>
+<section data-lv="2">
+<h3>信頼の連鎖 <span class="badge und">★★ 理解</span></h3>
+<p>署名を検証するには、署名した側の公開鍵が本物だと分かっている必要がある。DNSSEC では、<strong>親のゾーンが子のゾーンの鍵を保証する</strong>ことを、ルートから順につないでいく。キャッシュ DNS サーバには、出発点として<strong>ルートゾーンの公開鍵（トラストアンカー）</strong>だけをあらかじめ設定しておく。</p>
+<div class="ix" id="chainBox">
+  <div class="ixh">「次へ」で検証を1段ずつ進める。「改ざんされた応答」のタブも試す</div>
+  <div class="tabs" id="chainTabs"></div>
+  <div class="chain" id="chain"></div>
+  <div class="sinfo" id="chainInfo"></div>
+  <div class="ctl"><button class="btn" id="chainPrev">◀ 戻る</button><button class="btn pri" id="chainNext">次へ ▶</button><span class="counter" id="chainCnt"></span></div>
+</div>
+<details class="gloss"><summary>用語ミニ辞典 <span class="badge ref">★ 参考</span></summary><dl>
+  <dt>DNSKEY</dt><dd>そのゾーンの公開鍵を入れるレコード。</dd>
+  <dt>RRSIG</dt><dd>レコードに付けたデジタル署名。</dd>
+  <dt>DS</dt><dd>子のゾーンの公開鍵のハッシュ値（第07章）を、親のゾーンに登録したもの。親の署名で守られるので、子の鍵が本物だと保証できる。</dd>
+  <dt>KSK と ZSK</dt><dd>鍵に署名する鍵（KSK）と、レコードに署名する鍵（ZSK）。役割を分けて鍵の交換をしやすくしている。</dd>
+</dl></details>
+</section>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>DNSSEC を導入しても防げないことはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>偽の応答をキャッシュに覚えさせられること</button><button class="opt" data-k="イ"><b>イ</b>問い合わせの内容を盗み見られること</button><button class="opt" data-k="ウ"><b>ウ</b>応答を途中で書き換えられること</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>DNSSEC は署名で改ざんを検知する仕組みで、暗号化はしない。盗み見を防ぐのは、次の節の DoT・DoH。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s9"><span class="no">9</span>DNS の暗号化：DoT と DoH <span class="badge und">★★ 理解</span></h2>
+<p>従来の DNS の問い合わせは暗号化されていないので、同じ Wi-Fi にいる人や通信事業者に「どのサイトを見ようとしているか」が見える。そこで、<strong>PC とキャッシュ DNS サーバの間の通信を暗号化する</strong>方式が作られた。</p>
+<div class="grid2">
+  <div class="mini" style="border-top:4px solid var(--d2)"><div class="mh">DoT（DNS over TLS）</div><p>DNS を TLS で包む。<strong>TCP の 853 番</strong>という専用のポートを使う</p><p class="muted">専用ポートなので、ネットワーク管理者が識別・制御しやすい</p></div>
+  <div class="mini" style="border-top:4px solid var(--d4)"><div class="mh">DoH（DNS over HTTPS）</div><p>DNS を HTTPS で送る。<strong>443 番</strong>を使い、普通の Web 通信と見分けがつかない</p><p class="muted">ブラウザが直接使うことが多い。管理者からは見えにくい</p></div>
+</div>
+<h3>DNSSEC と DoT・DoH の違い <span class="badge must">★★★ 暗記</span></h3>
+<p>どちらも「DNS を安全にする」技術だが、<strong>守るものが違う</strong>。脅威を選んで、それぞれが効くかを確かめよう。</p>
+<div class="ix tm" id="tm">
+  <div class="ixh">脅威を選ぶと、DNSSEC・DoT・DoH が効くかどうかが出る</div>
+  <div class="tabs" id="tmTabs"></div>
+  <div class="tcards" id="tmCards"></div>
+</div>
+<div class="callout warn"><div class="ct">組織にとっての DoH の注意点 <span class="badge und">★★</span></div><p>社内では、キャッシュ DNS サーバで不正なサイトの名前解決を止めたり、問い合わせのログでマルウェアの通信を見つけたりしている。ブラウザやマルウェアが<strong>外部の DoH サーバを直接使うと、こうした社内の DNS フィルタや監視をすり抜けてしまう</strong>。科目B では「DNS のログに記録が残っていない理由」として問われうる。</p></div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>DoT が使うポート番号はどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>TCP 853</button><button class="opt" data-k="イ"><b>イ</b>TCP 443</button><button class="opt" data-k="ウ"><b>ウ</b>UDP 53</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>DoT は専用の TCP 853。DoH は HTTPS と同じ 443。従来の DNS は UDP 53（大きいときは TCP 53）。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s10"><span class="no">10</span>そのほかの DNS 関連の攻撃と仕組み</h2>
+<div class="grid2">
+  <div class="mini" data-lv="2"><div class="mh">ファーミング <span class="badge und">★★</span></div><p>DNS や <strong>hosts ファイル</strong>を書き換え、正しい URL を入力した利用者を偽サイトに誘導する手口。OS は DNS より先に hosts ファイルを見るので、マルウェアが hosts ファイルを書き換えると、その PC だけを確実に偽サイトへ向けられる</p></div>
+  <div class="mini" data-lv="2"><div class="mh">DNS ラウンドロビン <span class="badge und">★★</span></div><p>1つの名前に複数の A レコードを登録し、問い合わせのたびに順番を変えて返すことで、アクセスを複数のサーバに分散する。簡単だが、<strong>故障したサーバを自動で外す仕組みはない</strong></p></div>
+  <div class="mini" data-lv="1"><div class="mh">DNS トンネリング <span class="badge ref">★</span></div><p>問い合わせる名前の中にデータを埋め込み、DNS の通信に見せかけて情報を持ち出したり、マルウェアが指令を受け取ったりする手口。DNS は通すことが多いので悪用される。不自然に長い名前や大量の問い合わせがログの手がかりになる</p></div>
+  <div class="mini" data-lv="1"><div class="mh">サブドメインの乗っ取り <span class="badge ref">★</span></div><p>削除したクラウドのサービスを指す CNAME を残したままにすると、第三者が同じ名前でサービスを作り、自社のサブドメインで偽のページを出せてしまう。不要になったレコードは必ず消す</p></div>
+</div>
+<div class="quiz mini" data-ans="ア" data-lv="2">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>OS が DNS より先に参照するため、マルウェアに書き換えられると、その PC だけを確実に偽サイトへ誘導できてしまうものは？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>hosts ファイル</button><button class="opt" data-k="イ"><b>イ</b>Cookie</button><button class="opt" data-k="ウ"><b>ウ</b>権威 DNS サーバのゾーンファイル</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>hosts ファイル。名前と IP アドレスの対応を PC の中に直接書けるので、DNS が正しくても関係なく偽サイトに向けられる（ファーミング）。ゾーンファイルの改ざんは、その PC だけでなく全利用者に影響する別の話。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s11"><span class="no">11</span>やってみよう：社内の DNS サーバを安全に設定する <span class="badge must">★★★ 暗記</span></h2>
+<p>ここまでの対策を、1つの構成の中で組み合わせる。科目B の「DNS サーバの構成見直し」は、まさにこの判断を問う。<strong>すべての項目を ○ にする設定を、本文を見ずに作ってみよう</strong>。わざと誤った設定（53 番の全面遮断など）も試すと、なぜだめなのかが分かる。</p>
+<div class="ix sbx" id="sbx">
+  <div class="ixh">設定を切り替えると、リスクの判定が変わる。最初は「危ない初期状態」</div>
+  <div class="set" id="sbxSet"></div>
+  <div class="rk" id="sbxOut"></div>
+  <div class="sbxscore" id="sbxScore"></div>
+  <div class="ctl"><button class="btn" id="sbxReset">危ない初期状態に戻す</button></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="trap">ひっかけ注意カード</h2>
+<p>答えを開く前に、自分で言ってみる。</p>
+<div class="flips">
+  <details class="flip"><summary>再帰問い合わせを受けるのは、権威 DNS サーバ？</summary><div class="fb">いいえ。再帰問い合わせを受けて調べ回るのはキャッシュ DNS サーバ。権威 DNS サーバが受けるのは反復問い合わせ。<br><span class="mem">再帰＝全部まかせた</span></div></details>
+  <details class="flip"><summary>DNSSEC で通信は暗号化される？</summary><div class="fb">されない。DNSSEC は署名で「出どころ」と「改ざんされていないこと」を確かめるだけ。暗号化は DoT・DoH。<br><span class="mem">DNSSEC＝署名、DoT/DoH＝暗号化</span></div></details>
+  <details class="flip"><summary>DNS の TTL と IP ヘッダの TTL は同じ？</summary><div class="fb">別物。DNS の TTL はキャッシュしてよい秒数。IP ヘッダの TTL は通過できるルータの残り台数（第01章）。</div></details>
+  <details class="flip"><summary>MX レコードの値は IP アドレス？</summary><div class="fb">いいえ。MX の値はメールサーバの<strong>名前</strong>（と優先度）。その名前の IP アドレスは、別に A／AAAA レコードで引く。</div></details>
+  <details class="flip"><summary>キャッシュポイズニングの対策は「TTL を長くする」？</summary><div class="fb">逆効果になりうる。偽の答えを覚えさせられたときに被害が長引く。対策は送信元ポートのランダム化、DNSSEC、再帰問い合わせの制限。</div></details>
+  <details class="flip"><summary>オープンリゾルバ対策で「DNS の 53 番をすべて遮断」してよい？</summary><div class="fb">だめ。自社ドメインの権威 DNS サーバまで外から引けなくなる。キャッシュ DNS サーバへの再帰問い合わせだけを自組織に限定する。</div></details>
+  <details class="flip"><summary>ルートサーバは世界に13台？</summary><div class="fb">13「系統」。それぞれエニーキャストで多数の拠点に置かれている。</div></details>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="kb">科目Bではこう問われる</h2>
+<div class="grid3">
+  <div class="mini"><div class="mh">よくある事例設定</div><ul class="small">
+    <li>社内 DNS サーバ1台が、自社ドメインの権威とキャッシュを兼ねていて、インターネットからも問い合わせを受け付けている</li>
+    <li>外部から「御社の DNS サーバが DDoS 攻撃に使われている」と連絡を受ける</li>
+    <li>メール認証（SPF・DKIM・DMARC）の設定で、TXT レコードを追加する（第05章）</li></ul></div>
+  <div class="mini"><div class="mh">根拠になりやすい記述</div><ul class="small">
+    <li>DNS サーバの設定表の「再帰問い合わせを許可する範囲」「ゾーン転送を許可する相手」</li>
+    <li>ファイアウォールのルールで、DNS サーバへの UDP/TCP 53 番がどこから許可されているか</li>
+    <li>「DNSSEC の検証を有効にしている」「DoH を使うブラウザがある」という記述</li></ul></div>
+  <div class="mini"><div class="mh">選択肢の絞り方</div><ul class="small">
+    <li>「権威は誰にでも、キャッシュは自組織だけ」の原則に合うかで判断する</li>
+    <li>「DNSSEC で盗聴を防ぐ」「DoH で改ざんを検知する（DNSSEC の代わり）」のような役割の取り違えは誤り</li>
+    <li>53 番の全面遮断のように、業務（自社ドメインの公開）を壊す対策は誤り</li></ul></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="quiz">確認問題</h2>
+<p class="small muted">選択肢を選ぶとすぐに採点され、解説が開く。記述問題は、自分の答えを書くまで解答例が開かない。</p>
+
+<div class="quiz" data-ans="ウ">
+  <div class="qh"><span class="qn">問1</span><div>DNS の名前解決において、PC のスタブリゾルバからの再帰問い合わせを受け付け、ルートサーバから順に問い合わせて得た結果を一定時間保持するサーバはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>権威 DNS サーバ</button><button class="opt" data-k="イ"><b>イ</b>プライマリ DNS サーバ</button><button class="opt" data-k="ウ"><b>ウ</b>キャッシュ DNS サーバ</button><button class="opt" data-k="エ"><b>エ</b>セカンダリ DNS サーバ</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>「再帰問い合わせを受け付け」「ルートから順に問い合わせ」「結果を一定時間保持（キャッシュ）」の3つが、キャッシュ DNS サーバ（フルサービスリゾルバ）の特徴。</p>
+    <ul><li>ア: 権威 DNS サーバは自分のゾーンの正解を答えるだけで、代わりに調べ回らない</li><li>イ・エ: プライマリとセカンダリは権威 DNS サーバの冗長化の言葉（ゾーン転送でコピーする関係）</li></ul>
+  </div>
+</div>
+
+<div class="quiz" data-ans="エ">
+  <div class="qh"><span class="qn">問2</span><div>DNSSEC によって実現できることとして、最も適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>DNS の問い合わせと応答を暗号化し、通信内容の盗聴を防ぐ</button>
+    <button class="opt" data-k="イ"><b>イ</b>DNS サーバへの大量の問い合わせを遮断し、DDoS 攻撃を防ぐ</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>利用者を認証し、許可された利用者だけに名前解決を許す</button>
+    <button class="opt" data-k="エ"><b>エ</b>応答に付けられたデジタル署名を検証し、応答の改ざんや偽の応答を検知する</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>DNSSEC は署名による<strong>出どころの確認と改ざん検知</strong>の仕組み。キャッシュポイズニングの偽の応答を見抜ける。</p>
+    <ul><li>ア: 暗号化は DoT・DoH の役割。DNSSEC は暗号化しない（最頻出のひっかけ）</li><li>イ: DDoS 対策ではない。むしろ署名で応答が大きくなり、リフレクション攻撃に悪用されることもある</li><li>ウ: 利用者の認証機能はない</li></ul>
+  </div>
+</div>
+
+<div class="quiz write">
+  <div class="qh"><span class="qn">問3</span><div>A 社のキャッシュ DNS サーバが、インターネット上の誰からの再帰問い合わせにも応答する状態（オープンリゾルバ）になっていた。この状態で A 社が受けるおそれのある被害、または A 社が加害者になるおそれのある攻撃を<strong>2つ</strong>挙げ、必要な対策と合わせて 80 字程度で述べよ。</div></div>
+  <textarea placeholder="ここに自分の答えを書く（10字以上書くと解答例を開ける）"></textarea>
+  <div class="ctl"><button class="btn pri reveal" disabled>解答例と見比べる</button><span class="whint">まず自分で書く</span></div>
+  <div class="qexp" hidden>
+    <div class="ansbox">解答例: 外部から試行を繰り返されキャッシュポイズニングの標的になるおそれと、DNS リフレクション攻撃の踏み台にされるおそれがある。再帰問い合わせを社内のネットワークからだけ受け付けるよう制限する。（約90字）</div>
+    <p><strong>自己採点</strong>（自分の答えに入っていたものにチェック）</p>
+    <ul class="rubric">
+      <li><label><input type="checkbox"><span>キャッシュポイズニングの標的になる（偽の応答を覚えさせられる）</span></label></li>
+      <li><label><input type="checkbox"><span>DNS リフレクション（アンプ）攻撃・DDoS 攻撃の踏み台になる</span></label></li>
+      <li><label><input type="checkbox"><span>対策：再帰問い合わせを自組織（社内）からだけに制限する</span></label></li>
+    </ul>
+    <p class="rbres"></p>
+    <p>考え方: オープンリゾルバの危険は「外部の誰でも問い合わせを出させられる」ことから2つ派生する。①攻撃者が好きなだけ問い合わせを発生させて偽の応答を送り込める（ポイズニング）、②送信元を偽装した問い合わせで被害者に大きな応答を送りつけられる（リフレクション）。対策は原因そのもの、つまり「誰でも」を「自組織だけ」にすること。権威 DNS サーバとの分離も補足として加点になりうる。「53 番を全部閉じる」は自社ドメインの公開まで止めるので不適切。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問4</span><div>DNS の MX レコードの説明として、適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>ドメイン名に対応する IPv4 アドレスを示す</button>
+    <button class="opt" data-k="イ"><b>イ</b>そのドメイン宛ての電子メールを受け取るメールサーバのホスト名と優先度を示す</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>IP アドレスに対応するドメイン名を示す</button>
+    <button class="opt" data-k="エ"><b>エ</b>そのゾーンの権威 DNS サーバを示す</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>MX（Mail eXchange）は、メールの受け取り先サーバの<strong>名前</strong>と優先度（数字が小さいほど優先）を示す。送信側のメールサーバは、宛先ドメインの MX を引いて送り先を決める（第05章）。</p>
+    <ul><li>ア: A レコード</li><li>ウ: PTR レコード（逆引き）</li><li>エ: NS レコード</li></ul>
+  </div>
+</div>
+
+<div class="quiz" data-ans="ア">
+  <div class="qh"><span class="qn">問5</span><div><span class="badge und" style="margin-right:4px">科目B風</span>B 社では、DMZ に置いた DNS サーバ1台が、自社ドメイン <code>b-sha.example</code> の権威 DNS サーバと、社内 PC 向けのキャッシュ DNS サーバを兼ねている。ファイアウォールでは、インターネットからこの DNS サーバへの UDP/TCP 53 番の通信をすべて許可しており、DNS サーバ側では再帰問い合わせを受け付ける相手を制限していない。先日、外部の組織から「B 社の DNS サーバが DDoS 攻撃の通信を送ってきている」と連絡があった。B 社がとるべき対策として、最も適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>権威 DNS サーバとキャッシュ DNS サーバを別のサーバに分け、キャッシュ DNS サーバは社内のネットワークからの再帰問い合わせだけを受け付けるようにする</button>
+    <button class="opt" data-k="イ"><b>イ</b>ファイアウォールで、インターネットから DNS サーバへの UDP/TCP 53 番の通信をすべて拒否する</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>自社ドメインのレコードの TTL を長くして、DNS サーバへの問い合わせの回数を減らす</button>
+    <button class="opt" data-k="エ"><b>エ</b>DNS サーバで DNSSEC の署名を有効にして、応答の改ざんを防ぐ</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <ol>
+      <li><strong>何が起きているか</strong>: 再帰問い合わせを誰からでも受け付ける＝オープンリゾルバ。外部組織の連絡は、B 社の DNS サーバが <strong>DNS リフレクション攻撃の踏み台</strong>にされていることを示す</li>
+      <li><strong>原因</strong>: 「インターネットからの再帰問い合わせに答えている」こと。権威とキャッシュを兼ねているので、権威の役割のために 53 番を外に開けた結果、キャッシュの役割まで外から使えてしまっている</li>
+      <li><strong>対策</strong>: 役割を分け、キャッシュ DNS サーバは社内からの再帰問い合わせだけに答える（ア）</li>
+    </ol>
+    <ul>
+      <li>イ: 53 番を全部閉じると、権威 DNS サーバとして自社ドメインを外から引いてもらえなくなり、Web やメールが止まる</li>
+      <li>ウ: TTL は踏み台にされる原因と関係がない</li>
+      <li>エ: DNSSEC は改ざん検知の仕組みで、踏み台対策にはならない。署名で応答が大きくなり、かえって増幅されやすくなることもある</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sheet">この章の1枚まとめ</h2>
+<p class="small muted">復習はまずここから。見ないで言えるか試してから、それぞれの枠を読む。</p>
+<div class="sheet">
+  <div class="sc wide"><h5>名前解決の流れ</h5><p>PC（スタブリゾルバ）─<strong>再帰問い合わせ</strong>→ キャッシュ DNS サーバ ─<strong>反復問い合わせ</strong>→ ルート → TLD → 権威 DNS サーバ。答えは <strong>TTL の間キャッシュ</strong>される。DNS は UDP 53（大きい応答・ゾーン転送は TCP 53）</p></div>
+  <div class="sc"><h5>2種類のサーバ</h5><p><strong>キャッシュ DNS</strong>：代わりに調べてキャッシュ。<strong>自組織だけに答える</strong></p><p><strong>権威 DNS</strong>：自分のゾーンの正解。<strong>誰にでも答える</strong></p><p>両者は分離する。誰にでも答えるキャッシュ＝オープンリゾルバ</p></div>
+  <div class="sc"><h5>主なレコード</h5><p class="mono">A→IPv4 ／ AAAA→IPv6 ／ CNAME→別名<br>MX→メール受信サーバ ／ NS→権威DNS<br>PTR→逆引き ／ TXT→SPF等 ／ SOA→管理情報</p></div>
+  <div class="sc"><h5>キャッシュポイズニング</h5><p>ID（16ビット）と送信元ポートを当てた偽の応答を先に届ける。カミンスキー攻撃は存在しない名前で何度も挑戦</p><p>対策：<strong>送信元ポートのランダム化・DNSSEC・再帰問い合わせの制限</strong></p></div>
+  <div class="sc"><h5>オープンリゾルバ</h5><p>①ポイズニングの標的 ②<strong>DNS リフレクション（アンプ）攻撃の踏み台</strong></p><p>対策：再帰問い合わせを自組織に限定。ゾーン転送はセカンダリだけに許可</p></div>
+  <div class="sc wide"><h5>DNSSEC と DoT・DoH</h5><p><strong>DNSSEC</strong>＝署名で<strong>改ざん検知</strong>（暗号化しない）。ルートのトラストアンカーから親が子の鍵を保証する信頼の連鎖</p><p><strong>DoT</strong>（TCP 853）・<strong>DoH</strong>（443）＝PC とキャッシュ DNS サーバの間を<strong>暗号化</strong>。DoH は社内の DNS 監視をすり抜けうる</p></div>
+</div>
+
+<h2 id="check">この章で覚えること</h2>
+<p class="small muted"><strong>使い方</strong>: 問いに頭の中で答える → 「答えを見る」で確かめる → 言えたらチェック。チェックはこの端末に保存される。</p>
+<div class="ck" data-lv="3">
+  <div class="ckh"><span class="badge must">★★★ 暗記</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="m1"><span>TLD とは？ FQDN とは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">TLD＝ルートの直下、ドメイン名の一番右（com、jp など）。FQDN＝ホスト名からルートまで省略せずに書いた完全な名前（www.example.com.）</div></details></li>
+    <li><label><input type="checkbox" data-id="m2"><span>スタブリゾルバ・キャッシュ DNS サーバ・権威 DNS サーバの役割は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">スタブリゾルバ＝PC の OS の部品で問い合わせを出すだけ。キャッシュ DNS サーバ＝代わりに調べ回って答えをキャッシュする（フルサービスリゾルバ）。権威 DNS サーバ＝自分のゾーンの正解を答える（コンテンツサーバ）</div></details></li>
+    <li><label><input type="checkbox" data-id="m3"><span>再帰問い合わせと反復問い合わせは、それぞれ誰から誰へ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">再帰問い合わせ＝スタブリゾルバ → キャッシュ DNS サーバ（最終的な答えを頼む）。反復問い合わせ＝キャッシュ DNS サーバ → ルート・TLD・権威 DNS サーバ（知っている範囲を聞く）</div></details></li>
+    <li><label><input type="checkbox" data-id="m4"><span>キャッシュ DNS サーバと権威 DNS サーバは、それぞれ誰に答えるべき？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">キャッシュ DNS サーバ＝自組織の利用者だけ。権威 DNS サーバ＝インターネット上の誰にでも。両者は別のサーバに分ける</div></details></li>
+    <li><label><input type="checkbox" data-id="m5"><span>A・AAAA・CNAME・MX・NS・PTR・TXT の意味は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">A＝名前→IPv4、AAAA＝名前→IPv6、CNAME＝別名、MX＝メールを受け取るサーバ（名前と優先度）、NS＝そのゾーンの権威 DNS サーバ、PTR＝逆引き（IP→名前）、TXT＝任意の文字列（SPF・DKIM・DMARC、所有確認）</div></details></li>
+    <li><label><input type="checkbox" data-id="m6"><span>DNS の TTL とは？ 長くする・短くするとどうなる？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">キャッシュしてよい秒数。長い＝問い合わせが減るが、変更や偽の答えが長く残る。短い＝変更がすぐ行き渡るが、問い合わせと負荷が増える</div></details></li>
+    <li><label><input type="checkbox" data-id="m7"><span>DNS キャッシュポイズニングとは？ 攻撃者は何を当てる必要がある？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">キャッシュ DNS サーバに偽の答えを覚えさせ、利用者を偽サイトへ誘導する攻撃。本物より先に、問い合わせの ID（16ビット）と送信元ポート番号が一致する偽の応答を届ける必要がある</div></details></li>
+    <li><label><input type="checkbox" data-id="m8"><span>キャッシュポイズニングの対策を3つ言える？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">送信元ポート番号のランダム化、DNSSEC（署名の検証）、キャッシュ DNS サーバへの再帰問い合わせを自組織に限定（権威との分離）</div></details></li>
+    <li><label><input type="checkbox" data-id="m9"><span>オープンリゾルバとは？ 何が危険で、対策は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">誰からの再帰問い合わせにも答えるキャッシュ DNS サーバ。キャッシュポイズニングの標的になり、DNS リフレクション（アンプ）攻撃の踏み台にもなる。対策は再帰問い合わせを自組織からだけに制限すること</div></details></li>
+    <li><label><input type="checkbox" data-id="m10"><span>DNSSEC で分かること・分からないことは？ 検証するのは誰？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">分かる＝応答の出どころが正しいこと、改ざんされていないこと（デジタル署名）。分からない・できない＝暗号化（内容は見られる）。検証は主にキャッシュ DNS サーバが行う</div></details></li>
+    <li><label><input type="checkbox" data-id="m11"><span>DNSSEC と DoT・DoH の役割の違いは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">DNSSEC＝署名による改ざん検知。DoT・DoH＝PC とキャッシュ DNS サーバの間の通信の暗号化（盗聴・経路上の改ざんを防ぐ）</div></details></li>
+  </ul>
+</div>
+<div class="ck" data-lv="2">
+  <div class="ckh"><span class="badge und">★★ 理解</span><span class="small muted">説明できるか</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="u1"><span>DNS が階層構造とキャッシュを使うのはなぜ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">世界中の名前を1台では管理できないので、階層ごとに管理者を分担（委任）する。同じ問い合わせを毎回世界中に投げないよう、答えをキャッシュする</div></details></li>
+    <li><label><input type="checkbox" data-id="u2"><span>権威とキャッシュを1台で兼ねると、なぜ危ない？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">権威の役割のためにインターネットからの 53 番を受け付けると、キャッシュの役割（再帰問い合わせ）まで外から使える状態になりやすい。分ければキャッシュ側は外からの問い合わせを一切受けない設定にできる</div></details></li>
+    <li><label><input type="checkbox" data-id="u3"><span>送信元ポートのランダム化が効く理由と、その限界は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">当てるべき組み合わせが ID だけの約6.5万通りから、ID×ポートの約42億通りに増え、偽の応答が当たりにくくなる。ただし偽物を見抜けるわけではないので、根本対策は DNSSEC</div></details></li>
+    <li><label><input type="checkbox" data-id="u4"><span>カミンスキー攻撃は、何が厄介なのか？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">存在しない名前（aaa1、aaa2…）を次々に問い合わせさせるので、キャッシュに邪魔されず何度でも挑戦できる。1回当たれば、偽の NS 情報でドメイン全体の問い合わせ先を乗っ取れる</div></details></li>
+    <li><label><input type="checkbox" data-id="u5"><span>DNS リフレクション（アンプ）攻撃の仕組みは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">送信元 IP を被害者に偽装した小さな問い合わせをオープンリゾルバに送ると、何倍も大きな応答が被害者に届く。多数のリゾルバで繰り返し、被害者の回線をあふれさせる</div></details></li>
+    <li><label><input type="checkbox" data-id="u6"><span>ゾーン転送を誰にでも許すと何が問題？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">組織のホスト名と IP アドレスの一覧が攻撃者に渡り、偵察に使われる。セカンダリサーバからだけ許可する（TCP 53）</div></details></li>
+    <li><label><input type="checkbox" data-id="u7"><span>DNSSEC の「信頼の連鎖」とは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ルートの公開鍵（トラストアンカー）から出発し、親のゾーンが子のゾーンの鍵（DS）を署名で保証することを順につないで、最終的なレコードの署名まで検証すること</div></details></li>
+    <li><label><input type="checkbox" data-id="u8"><span>DoT と DoH の違いと、DoH の組織にとっての注意点は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">DoT は専用の TCP 853、DoH は HTTPS の 443 を使う。DoH は普通の Web 通信に紛れるので、社内の DNS フィルタや DNS ログによる監視をすり抜けられてしまう</div></details></li>
+    <li><label><input type="checkbox" data-id="u9"><span>ファーミングとは？ hosts ファイルとの関係は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">DNS や hosts ファイルを書き換えて、正しい URL を入れた利用者を偽サイトへ誘導する手口。OS は DNS より先に hosts ファイルを見るので、マルウェアが書き換えるとその PC を確実に誘導できる</div></details></li>
+    <li><label><input type="checkbox" data-id="u10"><span>DNS ラウンドロビンの仕組みと弱点は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">1つの名前に複数の A レコードを登録して順番に返し、負荷を分散する。故障したサーバを自動で外す仕組みはない</div></details></li>
+    <li><label><input type="checkbox" data-id="u11"><span>SOA レコードには何が入っている？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ゾーンの管理情報。プライマリの権威 DNS サーバ、管理者の連絡先、シリアル番号（変更のたびに増やし、セカンダリが更新の有無を判断する）、更新の間隔など</div></details></li>
+  </ul>
+</div>
+<div class="card" data-lv="1">
+  <div style="font-weight:800;margin-bottom:4px"><span class="badge ref">★ 参考</span> 覚えなくてよいもの</div>
+  <p class="small">ルートサーバの13系統とエニーキャスト／CAA レコード／DNSKEY・RRSIG・DS・KSK・ZSK の詳細／CNAME をゾーンの頂点に置けない制約／DNS トンネリング／サブドメインの乗っ取り／属性型 JP ドメインの区分</p>
+</div>
+
+<h2 id="ref">一次情報・参考</h2>
+<ul class="small">
+  <li>RFC 1034: Domain Names – Concepts and Facilities — <a href="https://www.rfc-editor.org/rfc/rfc1034">rfc-editor.org/rfc/rfc1034</a></li>
+  <li>RFC 1035: Domain Names – Implementation and Specification — <a href="https://www.rfc-editor.org/rfc/rfc1035">rfc-editor.org/rfc/rfc1035</a></li>
+  <li>RFC 9499: DNS Terminology（DNS 用語の定義）— <a href="https://www.rfc-editor.org/rfc/rfc9499">rfc-editor.org/rfc/rfc9499</a></li>
+  <li>RFC 5452: Measures for Making DNS More Resilient against Forged Answers（送信元ポートのランダム化など）— <a href="https://www.rfc-editor.org/rfc/rfc5452">rfc-editor.org/rfc/rfc5452</a></li>
+  <li>RFC 4033 / 4034 / 4035: DNS Security Introduction and Requirements ほか（DNSSEC）— <a href="https://www.rfc-editor.org/rfc/rfc4033">rfc-editor.org/rfc/rfc4033</a></li>
+  <li>RFC 7858: DNS over TLS（DoT）— <a href="https://www.rfc-editor.org/rfc/rfc7858">rfc-editor.org/rfc/rfc7858</a></li>
+  <li>RFC 8484: DNS Queries over HTTPS（DoH）— <a href="https://www.rfc-editor.org/rfc/rfc8484">rfc-editor.org/rfc/rfc8484</a></li>
+  <li>この章の範囲: A-2 中分類16・23・25、B 3-5（security/00_シラバス対応表.md）</li>
+</ul>
+
+<nav class="navfoot">
+  <a href="02_IPアドレスとサブネット.html">← 02. IPアドレスとサブネット</a>
+  <a href="04_HTTPとWebの仕組み.html">次: 04. HTTPとWebの仕組み →</a>
+</nav>
+</main>
+
+<script>
+(function(){
+'use strict';
+var KEY='sc-ch03';
+function sget(k,d){try{var v=window.localStorage.getItem(KEY+':'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+function sset(k,v){try{window.localStorage.setItem(KEY+':'+k,JSON.stringify(v));}catch(e){}}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- theme / filter / toc / progress ---------- */
+var root=document.documentElement;
+var savedTheme=sget('theme',null);if(savedTheme)root.setAttribute('data-theme',savedTheme);
+$('#themeBtn').addEventListener('click',function(){var cur=root.getAttribute('data-theme');if(!cur){cur=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}var next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);sset('theme',next);});
+function setFilter(v){document.body.setAttribute('data-filter',v);$$('.fbtn').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-f')===v?'true':'false');});sset('filter',v);}
+$$('.fbtn').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-f'));});});
+setFilter(sget('filter','1'));
+var tocBtn=$('#tocBtn'),tocPanel=$('#tocPanel');
+function headingText(h){var c=h.cloneNode(true);$$('.badge,.no',c).forEach(function(x){x.remove();});return c.textContent.trim();}
+function buildToc(){tocPanel.innerHTML='';$$('main h2[id]').forEach(function(h){var f=+document.body.getAttribute('data-filter')||1,p=h.closest('[data-lv]');if(p&&+p.getAttribute('data-lv')<f)return;var a=el('a',null,esc(headingText(h)));a.href='#'+h.id;a.addEventListener('click',function(e){e.preventDefault();tocPanel.hidden=true;tocBtn.setAttribute('aria-expanded','false');h.scrollIntoView({behavior:'smooth',block:'start'});});tocPanel.appendChild(a);});}
+tocBtn.addEventListener('click',function(){var open=tocPanel.hidden;if(open)buildToc();tocPanel.hidden=!open;tocBtn.setAttribute('aria-expanded',String(open));});
+var bar=$('#progress');function onScroll(){var d=document.documentElement;var top=d.scrollTop||document.body.scrollTop;var max=d.scrollHeight-d.clientHeight;bar.style.width=(max>0?Math.min(100,top/max*100):0)+'%';}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+/* ---------- study log ---------- */
+function ymd(dt){var m=dt.getMonth()+1,d=dt.getDate();return dt.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;}
+var TODAY=ymd(new Date());
+var LOG=sget('log',null);if(!LOG||!LOG.visits)LOG={visits:[],last:null,best:null};
+var PREV=null;
+if(LOG.visits.length&&LOG.visits[LOG.visits.length-1]===TODAY){PREV=LOG.visits.length>1?LOG.visits[LOG.visits.length-2]:null;}
+else{PREV=LOG.visits.length?LOG.visits[LOG.visits.length-1]:null;LOG.visits.push(TODAY);if(LOG.visits.length>60)LOG.visits.shift();sset('log',LOG);}
+function dayDiff(a,b){return Math.round((Date.parse(b+'T00:00:00')-Date.parse(a+'T00:00:00'))/86400000);}
+function renderLog(){
+  var box=$('#slog');if(!box)return;
+  var cbs=$$('.ck input[type=checkbox]'),n=cbs.filter(function(c){return c.checked;}).length;
+  var gap=PREV?dayDiff(PREV,TODAY):null;
+  var h='<span>学習した日: <b>'+LOG.visits.length+'日</b></span><span>前回: <b>'+(PREV?gap+'日前':'今日が初回')+'</b></span>'+
+    '<span>確認問題: <b>'+(LOG.last?LOG.last.s+' / '+LOG.last.t:'未挑戦')+'</b>'+(LOG.best?'（最高 '+LOG.best.s+' / '+LOG.best.t+'）':'')+'</span>'+
+    '<span>覚えることチェック: <b>'+n+' / '+cbs.length+'</b></span>';
+  var tip=!PREV?'復習の目安は「翌日 → 3日後 → 1週間後 → 2週間後」。間隔をあけて思い出すほど記憶に残る。':
+    (gap>=7?'前回から'+gap+'日。本文を読み返す前に、まず「1枚まとめ」と「覚えること」の問いに答えて、忘れている所を見つけよう。':'本文を読み返す前に、「覚えること」の問いとレコードのドリルで思い出してみよう。');
+  box.innerHTML=h+'<span class="tipline">'+esc(tip)+'</span>';
+}
+
+/* ---------- domain explorer ---------- */
+(function(){
+  var inp=$('#dnIn');if(!inp)return;var out=$('#dnOut');
+  var COL=['--d0','--d1','--d2','--d3','--d4'];
+  function node(name,kind,desc,i){return '<div class="dnode" style="--i:'+Math.min(i,4)+'"><span class="dn" style="background:var('+COL[Math.min(i,4)]+')">'+esc(name)+'</span><span class="dk">'+esc(kind)+'</span><span class="dd">'+esc(desc)+'</span></div>';}
+  function render(){
+    var v=inp.value.trim().toLowerCase().replace(/\.$/,'');
+    if(!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(v)){inp.classList.add('err');out.innerHTML='<p class="small" style="color:var(--ng)">「www.example.com」のような形（英数字とハイフンを . で区切る）で入力する。</p>';return;}
+    inp.classList.remove('err');
+    var L=v.split('.'),n=L.length,h='<div class="dtree">';
+    h+=node('.（ルート）','ルート','ルートサーバが、各 TLD の権威 DNS サーバの場所（NS）を知っている',0);
+    for(var i=n-1;i>=0;i--){
+      var name=L.slice(i).join('.'),lvl=n-i,kind,desc;
+      if(lvl===1){kind='TLD（トップレベルドメイン）';desc='「'+name+'」の権威 DNS サーバが、その下のドメインの権威 DNS サーバの場所を知っている';}
+      else if(i===0&&n>=3){kind='ホスト名を含む完全な名前（FQDN）';desc='一番左の「'+L[0]+'」はサーバなどの名前。末尾にルートの「.」まで付けた「'+name+'.」を FQDN と呼ぶ';}
+      else{kind='第'+lvl+'レベルドメイン';desc='「'+name+'」が別の管理者に委任されていれば、そのゾーンの権威 DNS サーバが下の名前の情報を持つ。委任されていなければ、上位のゾーンの中の名前として扱われる';}
+      h+=node(name,kind,desc,lvl);
+    }
+    h+='</div>';
+    if(L[n-1]==='jp'&&n>=3&&['co','ne','or','ac','go','ed','ad','gr','lg'].indexOf(L[n-2])>=0){h+='<p class="small muted">※「'+esc(L[n-2])+'.jp」は、組織の種類を表す属性型 JP ドメインの区分（co＝企業、ac＝大学など）。</p>';}
+    out.innerHTML=h;
+  }
+  inp.addEventListener('input',render);
+  $$('#dn [data-dn]').forEach(function(b){b.addEventListener('click',function(){inp.value=b.getAttribute('data-dn');render();});});
+  render();
+})();
+
+/* ---------- zone reader ---------- */
+(function(){
+  var tbl=$('#zoneTbl');if(!tbl)return;var exp=$('#zoneExp');
+  var Z=[
+    ['example.com.','3600','SOA','ns1.example.com. admin.example.com. 2026112701 …','ゾーンの管理情報。プライマリの権威 DNS サーバ（ns1）、管理者の連絡先（admin@example.com を . で書いたもの）、シリアル番号（2026112701。変更のたびに増やし、セカンダリはこの番号で更新の有無を判断する）など。'],
+    ['example.com.','3600','NS','ns1.example.com.','example.com のゾーンの権威 DNS サーバは ns1.example.com。上位の com のゾーンにも同じ NS が登録され、「example.com のことはここに聞いて」と紹介される（委任）。'],
+    ['example.com.','3600','MX','10 mail.example.com.','@example.com 宛てのメールは mail.example.com が受け取る。10 は優先度で、数字が小さいほど優先。値は IP アドレスではなく名前である点に注意（第05章）。'],
+    ['mail.example.com.','3600','A','203.0.113.25','メールサーバ mail.example.com の IPv4 アドレス。MX で名前が分かったあと、この A レコードで IP アドレスを引く。'],
+    ['www.example.com.','300','A','203.0.113.5','www.example.com の IPv4 アドレス。TTL が 300 秒と短いので、キャッシュは5分で切れ、IP アドレスを変えてもすぐ行き渡る。'],
+    ['www.example.com.','300','AAAA','2001:db8::5','www.example.com の IPv6 アドレス。IPv6 で接続できる利用者はこちらを使う。'],
+    ['blog.example.com.','3600','CNAME','blog-host.example.net.','blog.example.com は blog-host.example.net の別名。外部のブログサービスに独自ドメインを向けるときによく使う。このサービスを解約したのに CNAME を残すと、サブドメインを乗っ取られるおそれがある（第10節）。'],
+    ['example.com.','3600','TXT','"v=spf1 ip4:203.0.113.25 -all"','SPF の設定。「example.com のメールを送ってよいのは 203.0.113.25 だけ」と宣言している。受信側はこれを見て、なりすましメールを見分ける（第05章）。'],
+    ['5.113.0.203.in-addr.arpa.','3600','PTR','www.example.com.','逆引き。203.0.113.5 → www.example.com。IP アドレスを逆順に並べ、in-addr.arpa を付けた名前で引く。逆引きは、その IP アドレスを管理する組織（通信事業者など）が設定する。']
+  ];
+  Z.forEach(function(r,i){
+    var tr=el('tr',null,'<td>'+esc(r[0])+'</td><td>'+r[1]+'</td><td class="ty">'+r[2]+'</td><td>'+esc(r[3])+'</td>');
+    tr.addEventListener('click',function(){$$('tr',tbl).forEach(function(x){x.classList.remove('sel');});tr.classList.add('sel');exp.innerHTML='<strong>'+r[2]+' レコード</strong>：'+esc(r[4]);});
+    tbl.appendChild(tr);
+  });
+})();
+
+/* ---------- generic weighted drill ---------- */
+function initDrill(o){
+  var mode=sget(o.key+'Mode',o.modes[0].k),miss=sget(o.key+'Miss',{}),ok=0,total=0,cur=null,done=false;
+  var mbox=$(o.mode),q=$(o.q),opts=$(o.opts),res=$(o.res),sc=$(o.score),weak=$(o.weak);
+  function weighted(c){var tot=0,ws=c.map(function(x){var w=1+3*(miss[x.id]||0);tot+=w;return w;});var r=Math.random()*tot;for(var i=0;i<c.length;i++){r-=ws[i];if(r<0)return c[i];}return c[c.length-1];}
+  function renderWeak(){var ks=Object.keys(miss).filter(function(k){return miss[k]>0;}).sort(function(a,b){return miss[b]-miss[a];}).slice(0,6);weak.textContent=ks.length?'苦手（多めに出題中）: '+ks.join('、'):'間違えたものは、正解するまで多めに出題される。';}
+  function tabs(){mbox.innerHTML='';o.modes.forEach(function(m){var b=el('button',null,esc(m.name));b.setAttribute('aria-pressed',m.k===mode?'true':'false');b.addEventListener('click',function(){mode=m.k;sset(o.key+'Mode',mode);tabs();ask();});mbox.appendChild(b);});}
+  function ask(){
+    var c=o.items;var pick=weighted(c);if(cur&&c.length>1){var g=0;while(pick===cur&&g++<10)pick=weighted(c);}
+    cur=pick;done=false;
+    var others=shuffle(c.filter(function(x){return x!==pick&&x.a!==pick.a;})).slice(0,3),choices=shuffle([pick].concat(others));
+    var m=o.modes.filter(function(x){return x.k===mode;})[0];
+    q.innerHTML=m.q(pick);opts.innerHTML='';res.textContent='';res.className='dres';
+    choices.forEach(function(ch){
+      var b=el('button','opt',esc(m.opt(ch)));
+      b.addEventListener('click',function(){
+        if(done)return;done=true;total++;var right=ch===pick;if(right)ok++;
+        if(right){if(miss[pick.id]){miss[pick.id]--;if(!miss[pick.id])delete miss[pick.id];}}else{miss[pick.id]=Math.min(5,(miss[pick.id]||0)+1);}
+        sset(o.key+'Miss',miss);renderWeak();
+        b.classList.add(right?'ok':'ng');$$('.opt',opts).forEach(function(x,i){x.disabled=true;if(choices[i]===pick)x.classList.add('ok');});
+        res.textContent=(right?'正解：':'不正解：')+pick.a+' ＝ '+pick.u;res.className='dres '+(right?'ok':'ng');sc.textContent='正解 '+ok+' / '+total;
+      });
+      opts.appendChild(b);
+    });
+  }
+  $(o.next).addEventListener('click',ask);tabs();ask();sc.textContent='正解 0 / 0';renderWeak();
+}
+initDrill({key:'rr',mode:'#rrMode',q:'#rrQ',opts:'#rrOpts',res:'#rrRes',score:'#rrScore',weak:'#rrWeak',next:'#rrNext',
+  items:[{id:'A',a:'A',u:'名前 → IPv4 アドレス'},{id:'AAAA',a:'AAAA',u:'名前 → IPv6 アドレス'},{id:'CNAME',a:'CNAME',u:'ある名前を、別の名前の別名にする'},{id:'MX',a:'MX',u:'そのドメイン宛てのメールを受け取るサーバ'},{id:'NS',a:'NS',u:'そのゾーンの権威 DNS サーバ'},{id:'PTR',a:'PTR',u:'IP アドレス → 名前（逆引き）'},{id:'TXT',a:'TXT',u:'任意の文字列（SPF・DKIM・DMARC・所有確認）'},{id:'SOA',a:'SOA',u:'ゾーンの管理情報（シリアル番号など）'}],
+  modes:[{k:'u2t',name:'用途 → タイプ',q:function(p){return 'この用途のレコードタイプは？<span class="big" style="font-family:inherit;font-size:1.15rem">'+esc(p.u)+'</span>';},opt:function(c){return c.a;}},
+         {k:'t2u',name:'タイプ → 用途',q:function(p){return 'このレコードタイプの用途は？<span class="big">'+esc(p.a)+'</span>';},opt:function(c){return c.u;}}]});
+
+/* ---------- odds ---------- */
+(function(){
+  var box=$('#odds');if(!box)return;var tabs=$('#oddsTabs'),out=$('#oddsOut'),on=false;
+  function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+  function render(){
+    tabs.innerHTML='';
+    [{v:false,t:'ランダム化なし（ポート固定）'},{v:true,t:'ランダム化あり'}].forEach(function(x){var b=el('button',null,esc(x.t));b.setAttribute('aria-pressed',x.v===on?'true':'false');b.addEventListener('click',function(){on=x.v;render();});tabs.appendChild(b);});
+    var combos=on?65536*64512:65536;
+    var w=on?0.6:100;
+    out.innerHTML='<div><span>当てるべき組み合わせ</span><b>'+(on?'約42億':'65,536')+'</b><span>'+(on?'ID 65,536 通り × ポート 約6.4万通り':'ID（16ビット）だけ')+'</span></div>'+
+      '<div><span>偽の応答1個が当たる確率</span><b>'+(on?'約42億分の1':'約6.5万分の1')+'</b><div class="oddsbar"><i style="width:'+w+'%"></i></div><span>'+(on?'バーがほとんど見えないほど小さい':'数万個の偽の応答を送れば当たりうる')+'</span></div>';
+    out.setAttribute('data-combos',String(combos));
+  }
+  render();
+})();
+
+/* ---------- DNSSEC chain ---------- */
+(function(){
+  var box=$('#chainBox');if(!box)return;
+  var tabsEl=$('#chainTabs'),chain=$('#chain'),info=$('#chainInfo'),prev=$('#chainPrev'),next=$('#chainNext'),cnt=$('#chainCnt');
+  var C=[
+    {t:'トラストアンカー：ルートの公開鍵',z:'ルート',c:'--d0',d:'キャッシュ DNS サーバにあらかじめ設定してある「信頼の出発点」。これだけは最初から信じる。'},
+    {t:'ルートが署名した「.com の鍵のハッシュ（DS）」',z:'ルート',c:'--d0',d:'ルートの公開鍵で署名を検証できた → .com の鍵のハッシュは本物。'},
+    {t:'.com の公開鍵（DNSKEY）',z:'.com',c:'--d1',d:'受け取った .com の公開鍵のハッシュが、ルートが保証した DS と一致 → .com の鍵は本物。'},
+    {t:'.com が署名した「example.com の鍵のハッシュ（DS）」',z:'.com',c:'--d1',d:'.com の公開鍵で署名を検証できた → example.com の鍵のハッシュは本物。'},
+    {t:'example.com の公開鍵（DNSKEY）',z:'example.com',c:'--d2',d:'example.com の公開鍵のハッシュが DS と一致 → example.com の鍵は本物。'},
+    {t:'example.com が署名した A レコード（RRSIG）',z:'example.com',c:'--d2',d:'example.com の公開鍵で、「www.example.com は 203.0.113.5」の署名を検証できた → この答えは本物で、改ざんされていない。キャッシュに保存して利用者に返す。',bad:'攻撃者が答えを「www.example.com は 攻撃者のIP」に書き換えた。攻撃者は example.com の秘密鍵を持っていないので、正しい署名を作れない → 検証に失敗。キャッシュ DNS サーバはこの答えを捨て、利用者にはエラー（SERVFAIL）を返す。'}
+  ];
+  var tamper=false,n=0;
+  function tabs(){tabsEl.innerHTML='';[{v:false,t:'正しい応答'},{v:true,t:'改ざんされた応答',bad:true}].forEach(function(x){var b=el('button',x.bad?'bad':'',esc(x.t));b.setAttribute('aria-pressed',x.v===tamper?'true':'false');b.addEventListener('click',function(){tamper=x.v;n=0;tabs();render();});tabsEl.appendChild(b);});}
+  C.forEach(function(c){chain.appendChild(el('div','clink','<div class="ch"><span class="zone-tag" style="background:var('+c.c+')">'+esc(c.z)+'</span>'+esc(c.t)+'</div><div class="cd"></div>'));});
+  function render(){
+    $$('.clink',chain).forEach(function(d,i){d.classList.remove('on','fail');$('.cd',d).textContent='';if(i<n){var last=i===C.length-1;if(tamper&&last){d.classList.add('fail');$('.cd',d).textContent='検証失敗';}else{d.classList.add('on');$('.cd',d).textContent='検証OK';}}});
+    var c=C[n-1];
+    info.innerHTML=n===0?'「次へ」で、キャッシュ DNS サーバが検証を1段ずつ進める。':(tamper&&n===C.length?'<strong style="color:var(--ng)">'+esc(c.bad)+'</strong>':esc(c.d));
+    cnt.textContent=n+' / '+C.length;prev.disabled=n===0;next.disabled=n===C.length;
+  }
+  prev.addEventListener('click',function(){if(n>0){n--;render();}});
+  next.addEventListener('click',function(){if(n<C.length){n++;render();}});
+  tabs();render();
+})();
+
+/* ---------- threat matrix ---------- */
+(function(){
+  var box=$('#tm');if(!box)return;var tabs=$('#tmTabs'),cards=$('#tmCards'),cur=0;
+  var T=[
+    {t:'盗聴（どのサイトを見ようとしているか）',r:[['x','DNSSEC','署名を付けるだけで暗号化しないので、問い合わせの内容は見える'],['o','DoT','PC とキャッシュ DNS サーバの間を TLS で暗号化する'],['o','DoH','PC とキャッシュ DNS サーバの間を HTTPS で暗号化する']]},
+    {t:'キャッシュポイズニング（偽の答えを覚えさせる）',r:[['o','DNSSEC','偽の応答は署名の検証に失敗するので、キャッシュ DNS サーバが捨てる'],['x','DoT','暗号化するのは PC とキャッシュ DNS サーバの間だけ。キャッシュ DNS サーバが権威 DNS サーバから偽の応答を受け取るのは防げない'],['x','DoH','DoT と同じく、キャッシュ DNS サーバより先の区間は守らない']]},
+    {t:'PC とキャッシュ DNS サーバの間での応答の改ざん',r:[['p','DNSSEC','検証は普通キャッシュ DNS サーバが行い、PC はその結果を信じるだけ。この区間の改ざんは、PC 自身が検証しない限り見抜けない'],['o','DoT','暗号化と TLS の完全性保護で、途中の書き換えを防ぐ'],['o','DoH','HTTPS で途中の書き換えを防ぐ']]},
+    {t:'オープンリゾルバの踏み台にされる',r:[['x','DNSSEC','関係しない。署名で応答が大きくなり、増幅されやすくなることもある'],['x','DoT','関係しない。対策は再帰問い合わせの制限'],['x','DoH','関係しない。対策は再帰問い合わせの制限']]}
+  ];
+  var MK={o:'○',x:'×',p:'△'};
+  function render(){
+    tabs.innerHTML='';T.forEach(function(x,i){var b=el('button',null,esc(x.t));b.setAttribute('aria-pressed',i===cur?'true':'false');b.addEventListener('click',function(){cur=i;render();});tabs.appendChild(b);});
+    cards.innerHTML='';T[cur].r.forEach(function(r){cards.appendChild(el('div','tcard '+r[0],'<div class="tt"><span>'+esc(r[1])+'</span><span class="mk">'+MK[r[0]]+'</span></div><p>'+esc(r[2])+'</p>'));});
+  }
+  render();
+})();
+
+/* ---------- DNS config sandbox ---------- */
+function dnsEval(s){
+  var R=[],openRes=s.rec==='any'&&s.fw==='open';
+  R.push(s.fw==='closed'?['x','業務への影響','インターネットから自社ドメインを引けなくなり、Web サイトもメールの受信も止まる。53 番の全面遮断は対策として誤り']:['o','業務への影響','自社ドメインの権威 DNS サーバに、インターネットから問い合わせが届く']);
+  R.push(openRes?['x','オープンリゾルバ','誰からの再帰問い合わせにも答えるので、DNS リフレクション攻撃の踏み台になり、ポイズニングの試行も外から繰り返せる']:['o','オープンリゾルバ',s.rec==='lan'?'再帰問い合わせは社内からだけ受け付ける':'外から届かないので踏み台にはならない（ただし業務が止まっている）']);
+  R.push(s.split?['o','構成','キャッシュ DNS サーバを、外からの問い合わせを一切受けない場所に置ける']:['p','構成','権威のために外へ開けた 53 番から、キャッシュの機能にも届きやすい。設定を1つ誤るとオープンリゾルバになる']);
+  R.push(s.xfr==='any'?['x','ゾーン転送','ホスト名と IP アドレスの一覧を誰でも取得でき、偵察に使われる']:['o','ゾーン転送','セカンダリだけがゾーンをコピーできる']);
+  var p;
+  if(s.dnssec&&s.port==='rand')p=['o','キャッシュポイズニング','署名の検証で偽の応答を捨てられ（相手のドメインが署名している場合）、署名していないドメインもポートのランダム化で当たりにくい'];
+  else if(s.dnssec)p=['p','キャッシュポイズニング','署名しているドメインは守れるが、署名していないドメインは ID の 6.5万通りを当てるだけで偽装されうる。ポートのランダム化も併用する'];
+  else if(s.port==='rand')p=['p','キャッシュポイズニング','ポートのランダム化で当たりにくいが、偽の応答そのものは見抜けない。DNSSEC の検証も併用する'];
+  else p=['x','キャッシュポイズニング','当てるのは ID の 6.5万通りだけで、偽の応答を見抜く手段もない'];
+  R.push(p);
+  return R;
+}
+(function(){
+  var box=$('#sbx');if(!box)return;
+  var INIT={fw:'open',split:false,rec:'any',xfr:'any',port:'fixed',dnssec:false},S=JSON.parse(JSON.stringify(INIT));
+  var DEF=[
+    {k:'fw',t:'インターネットから DNS サーバへの 53 番',o:[['open','許可'],['closed','すべて拒否']]},
+    {k:'split',t:'権威とキャッシュの構成',o:[[false,'1台で兼ねる'],[true,'別のサーバに分ける']]},
+    {k:'rec',t:'再帰問い合わせを受け付ける相手',o:[['any','誰からでも'],['lan','社内からのみ']]},
+    {k:'xfr',t:'ゾーン転送を許可する相手',o:[['any','誰にでも'],['sec','セカンダリのみ']]},
+    {k:'port',t:'問い合わせの送信元ポート',o:[['fixed','固定'],['rand','ランダム']]},
+    {k:'dnssec',t:'DNSSEC の署名の検証',o:[[false,'しない'],[true,'する']]}
+  ];
+  var setEl=$('#sbxSet'),out=$('#sbxOut'),sc=$('#sbxScore'),MK={o:'○',x:'×',p:'△'};
+  function render(){
+    setEl.innerHTML='';
+    DEF.forEach(function(d){
+      var r=el('div','sr','<span class="lab">'+esc(d.t)+'</span>'),g=el('div','seg2');
+      d.o.forEach(function(o){var b=el('button',null,esc(o[1]));b.setAttribute('aria-pressed',S[d.k]===o[0]?'true':'false');b.addEventListener('click',function(){S[d.k]=o[0];render();});g.appendChild(b);});
+      r.appendChild(g);setEl.appendChild(r);
+    });
+    var R=dnsEval(S),n=R.filter(function(x){return x[0]==='o';}).length;
+    out.innerHTML=R.map(function(x){return '<div class="r '+x[0]+'"><span class="m">'+MK[x[0]]+'</span><span class="s">'+esc(x[1])+'</span><span class="w">'+esc(x[2])+'</span></div>';}).join('');
+    sc.className='sbxscore'+(n===R.length?' done':'');
+    sc.textContent=n===R.length?'すべて ○。業務を止めずに、踏み台・偵察・ポイズニングへの備えができた構成':'○ の数: '+n+' / '+R.length+'（すべて ○ を目指す）';
+  }
+  $('#sbxReset').addEventListener('click',function(){S=JSON.parse(JSON.stringify(INIT));render();});
+  render();window.__dns=dnsEval;
+})();
+
+/* ---------- sequence stepper ---------- */
+var SEQS={
+  resolve:{actors:['PC<br>スタブ<br>リゾルバ','キャッシュ<br>DNS<br>サーバ','ルート<br>サーバ','.com の<br>DNS<br>サーバ','example.com<br>の権威DNS<br>サーバ'],scen:[
+    {name:'初めて調べるとき',steps:[
+      {f:0,t:1,l:'再帰問い合わせ',tag:'UDP 53',d:'「www.example.com の IP アドレスは？ 最終的な答えをください」'},
+      {note:'キャッシュに答えがないので、キャッシュ DNS サーバが調べ回る'},
+      {f:1,t:2,l:'反復問い合わせ',d:'「www.example.com は？」',ask:{q:'キャッシュ DNS サーバが最初に聞きに行く先は？',o:['example.com の権威 DNS サーバ','ルートサーバ','PC'],a:1}},
+      {f:2,t:1,l:'紹介（NS）',d:'「com のことは .com の DNS サーバに聞いて」'},
+      {f:1,t:3,l:'反復問い合わせ',d:'「www.example.com は？」',ask:{q:'ルートから紹介を受けた。次に聞くのは？',o:['.com の DNS サーバ','もう一度ルート','PC'],a:0}},
+      {f:3,t:1,l:'紹介（NS）',d:'「example.com のことは、example.com の権威 DNS サーバに聞いて」'},
+      {f:1,t:4,l:'反復問い合わせ',d:'「www.example.com は？」'},
+      {f:4,t:1,l:'回答（A レコード）',d:'「www.example.com は 203.0.113.5。TTL は 3600 秒」',ask:{q:'権威 DNS サーバは、IPv4 アドレスを何というレコードで返す？',o:['A レコード','MX レコード','PTR レコード'],a:0}},
+      {note:'キャッシュ DNS サーバは、この答えを TTL（3600 秒）の間キャッシュする'},
+      {f:1,t:0,l:'回答',d:'「203.0.113.5 です」'}]},
+    {name:'キャッシュがあるとき',steps:[
+      {f:0,t:1,l:'再帰問い合わせ',tag:'UDP 53',d:'さっきと同じ「www.example.com の IP アドレスは？」'},
+      {note:'TTL 内なのでキャッシュに答えがある。ルートなどには聞かない',ask:{q:'同じ名前を TTL 内にもう一度聞かれた。キャッシュ DNS サーバはどうする？',o:['もう一度ルートから調べる','キャッシュから答える','PC に「自分で調べて」と返す'],a:1}},
+      {f:1,t:0,l:'回答（キャッシュから）',d:'「203.0.113.5 です」。往復が1回で済むので速い'}]}
+  ]},
+  poison:{actors:['キャッシュ<br>DNSサーバ','攻撃者','権威<br>DNSサーバ'],scen:[
+    {name:'基本の手口',bad:true,steps:[
+      {f:0,t:2,l:'問い合わせ',d:'「www.example.com は？」 ID＝0x1a2b、送信元ポート＝51234（攻撃者からは見えない）'},
+      {f:1,t:0,l:'偽の応答を大量に送る',d:'ID とポートを推測して「www.example.com は 攻撃者の IP」',bad:true},
+      {note:'本物より先に、ID と宛先ポートが一致する偽の応答が届いた',bad:true,ask:{q:'ID とポートが一致した偽の応答が、本物より先に届くと？',o:['キャッシュ DNS サーバが偽物と見抜いて捨てる','本物として受け入れ、キャッシュしてしまう','利用者に確認を求める'],a:1}},
+      {f:2,t:0,l:'本物の応答',d:'遅れて届くが、すでに答えを受け取ったあとなので捨てられる'},
+      {note:'TTL の間、このキャッシュ DNS サーバを使う全員が攻撃者のサーバへ誘導される',bad:true}]},
+    {name:'カミンスキー攻撃',bad:true,steps:[
+      {note:'攻撃者が、存在しない名前（aaa1.example.com、aaa2.example.com …）を次々に問い合わせさせる',bad:true},
+      {f:0,t:2,l:'問い合わせ',d:'「aaa1.example.com は？」'},
+      {f:1,t:0,l:'偽の応答',d:'「example.com の権威 DNS サーバは 攻撃者のサーバ」という偽の NS の情報を混ぜて送る',bad:true},
+      {note:'外れても、aaa2、aaa3…と名前を変えれば何度でも挑戦できる',bad:true,ask:{q:'攻撃者が何度でも挑戦できるのはなぜ？',o:['毎回、まだキャッシュされていない別の名前を問い合わせさせるから','TTL が短いから','DNSSEC が有効だから'],a:0}},
+      {note:'1回でも当たれば、example.com 全体の問い合わせ先を乗っ取れる',bad:true}]}
+  ]},
+  amp:{actors:['攻撃者','オープン<br>リゾルバ','被害者'],scen:[
+    {name:'DNS リフレクション（アンプ）攻撃',bad:true,steps:[
+      {f:0,t:1,l:'小さな問い合わせ',d:'送信元 IP アドレスを被害者に偽装。応答が大きくなる種類の問い合わせを送る（例: 数十バイト）',bad:true},
+      {f:1,t:2,l:'大きな応答',d:'偽装された送信元＝被害者に、問い合わせの何十倍もの応答が返る（例: 数千バイト）',bad:true,ask:{q:'オープンリゾルバの応答は、誰に届く？',o:['攻撃者','被害者','どこにも届かない'],a:1}},
+      {note:'多数のオープンリゾルバを使って繰り返すと、被害者の回線があふれる',bad:true},
+      {note:'対策：キャッシュ DNS サーバは、自組織のネットワークからの再帰問い合わせだけに応答する'}]}
+  ]}
+};
+function initSeq(box){
+  var cfg=SEQS[box.getAttribute('data-seq')];if(!cfg)return;
+  var si=0,shown=0;
+  var tabs=el('div','tabs'),head=el('div','shead'),lanes=el('div','slanes'),info=el('div','sinfo'),ctl=el('div','ctl');
+  var prev=el('button','btn','◀ 戻る'),next=el('button','btn pri','次へ ▶'),all=el('button','btn','すべて表示'),reset=el('button','btn','最初から'),cnt=el('span','counter');
+  [prev,next,all,reset,cnt].forEach(function(x){ctl.appendChild(x);});
+  var predictOn=sget('predict',true),answered={},fb='';
+  if(cfg.scen.some(function(s){return s.steps.some(function(x){return !!x.ask;});})){
+    var ptog=el('label','predtoggle','<input type="checkbox"'+(predictOn?' checked':'')+'>予想しながら進める');
+    ctl.insertBefore(ptog,cnt);
+    $('input',ptog).addEventListener('change',function(e){predictOn=e.target.checked;sset('predict',predictOn);});
+  }
+  if(cfg.scen.length>1){cfg.scen.forEach(function(s,i){var b=el('button',s.bad?'bad':'',esc(s.name));b.addEventListener('click',function(){si=i;shown=0;answered={};render();});tabs.appendChild(b);});box.appendChild(tabs);}
+  [head,lanes,info,ctl].forEach(function(x){box.appendChild(x);});
+  function sc(){return cfg.scen[si];}
+  function acts(){return sc().actors||cfg.actors;}
+  function plain(a){return a.replace(/<br>/g,'');}
+  function row(s,n,cur){
+    var r=el('div','srow'+(s.bad?' bad':'')+(cur?' cur':''));
+    if(s.note){r.appendChild(el('div','snote-in',esc(s.note)));return r;}
+    r.appendChild(el('div','slab',(s.tag?'<span class="stag">'+esc(s.tag)+'</span>':'')+'<b>'+esc(s.l)+'</b>'));
+    var tr=el('div','strack'),a=el('div','sarrow'),from=Math.min(s.f,s.t),to=Math.max(s.f,s.t);
+    a.className+=(s.t>s.f?' r':' l');a.style.left=((from+0.5)/n*100)+'%';a.style.width=((to-from)/n*100)+'%';tr.appendChild(a);r.appendChild(tr);
+    if(s.d)r.appendChild(el('div','sdesc','<span>'+esc(s.d)+'</span>'));
+    return r;
+  }
+  function askStep(s){
+    var key=si+':'+shown;info.innerHTML='';var w=el('div','pred');
+    w.appendChild(el('div','pq2','予想してみよう：'+esc(s.ask.q)));
+    var po=el('div','popts');
+    s.ask.o.forEach(function(t,i){var b=el('button','opt',esc(t));b.addEventListener('click',function(){answered[key]=true;fb=i===s.ask.a?'<span style="color:var(--ok);font-weight:800">予想どおり！</span> ':'<span style="color:var(--ng);font-weight:800">予想と違った（正解は「'+esc(s.ask.o[s.ask.a])+'」）</span> ';shown++;render();});po.appendChild(b);});
+    w.appendChild(po);info.appendChild(w);next.disabled=true;
+  }
+  function render(){
+    var A=acts(),n=A.length,st=sc().steps;
+    $$('button',tabs).forEach(function(b,i){b.setAttribute('aria-pressed',i===si?'true':'false');});
+    head.innerHTML='';head.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+    A.forEach(function(a){head.appendChild(el('div','sactor'+(a.indexOf('攻撃者')>=0?' bad':''),a));});
+    lanes.innerHTML='';
+    for(var i=0;i<n;i++){var ln=el('div','sline');ln.style.left=((i+0.5)/n*100)+'%';lanes.appendChild(ln);}
+    for(var k=0;k<shown;k++){lanes.appendChild(row(st[k],n,k===shown-1));}
+    cnt.textContent=shown+' / '+st.length;
+    prev.disabled=shown===0;next.disabled=shown===st.length;all.disabled=next.disabled;reset.disabled=shown===0;
+    if(shown===0){info.textContent='「次へ」を押すと、やり取りが1つずつ進む。';}
+    else{var s=st[shown-1];info.innerHTML=fb+(s.note?'<strong>'+esc(s.note)+'</strong>':'<strong>'+esc(plain(A[s.f]))+' → '+esc(plain(A[s.t]))+'：'+esc(s.l)+'</strong>'+(s.d?'<br>'+esc(s.d):''));}
+    fb='';
+  }
+  prev.addEventListener('click',function(){if(shown>0){shown--;render();}});
+  next.addEventListener('click',function(){var st=sc().steps;if(shown>=st.length)return;var s=st[shown];if(predictOn&&s.ask&&!answered[si+':'+shown]){askStep(s);return;}shown++;render();});
+  all.addEventListener('click',function(){shown=sc().steps.length;render();});
+  reset.addEventListener('click',function(){shown=0;answered={};render();});
+  render();
+}
+$$('.seqx').forEach(initSeq);
+
+/* ---------- quizzes ---------- */
+var scored=$$('.quiz').filter(function(q){return !q.classList.contains('mini')&&!q.classList.contains('write');});
+var firstTry={};
+function recordQuiz(qz,right){
+  var i=scored.indexOf(qz);if(i<0||firstTry.hasOwnProperty(i))return;
+  firstTry[i]=right;var keys=Object.keys(firstTry);
+  if(keys.length===scored.length){var s=keys.filter(function(k){return firstTry[k];}).length,t=scored.length;LOG.last={s:s,t:t,d:TODAY};if(!LOG.best||s>LOG.best.s)LOG.best={s:s,t:t,d:TODAY};sset('log',LOG);renderLog();}
+}
+$$('.quiz').forEach(function(qz){
+  var exp=$('.qexp',qz),res=$('.qres',qz);
+  if(qz.classList.contains('write')){
+    var ta=$('textarea',qz),btn=$('.reveal',qz);
+    ta.addEventListener('input',function(){btn.disabled=ta.value.replace(/\s/g,'').length<10;});
+    btn.addEventListener('click',function(){exp.hidden=false;btn.disabled=true;btn.textContent='自分の答えと比べてみよう';});
+    var rb=$$('.rubric input',qz),rr=$('.rbres',qz);
+    rb.forEach(function(c){c.addEventListener('change',function(){var n=rb.filter(function(x){return x.checked;}).length;rr.textContent=n===rb.length?'採点ポイントをすべて押さえている':'採点ポイント '+n+' / '+rb.length+'。足りない要素を解説で確認しよう';});});
+    return;
+  }
+  var ans=qz.getAttribute('data-ans'),opts=$$('.opt',qz),answered=false;
+  var retry=el('button','btn','もう一度解く');retry.style.marginTop='8px';retry.hidden=true;qz.appendChild(retry);
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    if(answered)return;answered=true;
+    var right=o.getAttribute('data-k')===ans;recordQuiz(qz,right);
+    opts.forEach(function(x){x.disabled=true;if(x.getAttribute('data-k')===ans)x.classList.add('ok');});
+    if(!right)o.classList.add('ng');
+    res.hidden=false;res.className='qres '+(right?'ok':'ng');res.textContent=right?'正解！':'不正解。正解は '+ans;exp.hidden=false;retry.hidden=false;
+  });});
+  retry.addEventListener('click',function(){answered=false;opts.forEach(function(x){x.disabled=false;x.classList.remove('ok','ng');});res.hidden=true;exp.hidden=true;retry.hidden=true;});
+});
+
+/* ---------- checklist ---------- */
+function updateCk(){$$('.ck').forEach(function(ck){var cbs=$$('input[type=checkbox]',ck),n=cbs.filter(function(c){return c.checked;}).length;$('.cnt',ck).textContent=n+' / '+cbs.length;$('.bar i',ck).style.width=(cbs.length?n/cbs.length*100:0)+'%';});renderLog();}
+$$('.ck input[type=checkbox]').forEach(function(cb){var id=cb.getAttribute('data-id');cb.checked=!!sget('chk:'+id,false);cb.addEventListener('change',function(){sset('chk:'+id,cb.checked);updateCk();});});
+updateCk();
+})();
+</script>
+</body>
+</html>
