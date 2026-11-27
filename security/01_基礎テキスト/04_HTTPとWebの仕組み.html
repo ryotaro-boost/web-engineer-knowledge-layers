@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04. HTTPとWebの仕組み</title>
+<meta name="description" content="情報処理安全確保支援士 基礎テキスト 第04章。HTTPの仕組み、ステータスコード、Cookieとセッション管理、プロキシ、同一オリジンポリシーとCORS、HSTS・CSPなどのセキュリティヘッダ。">
+<style>
+:root{
+  --bg:#f6f5f1;--surface:#ffffff;--surface-2:#f0eee8;--ink:#1d2127;--muted:#5d6570;--line:#dddad1;
+  --accent:#2457a6;--accent-soft:#e7eefa;--accent-ink:#ffffff;
+  --must:#b4361b;--must-bg:#fdebe5;--und:#8a5d00;--und-bg:#fcf3d9;--ref:#5d6570;--ref-bg:#eceef1;
+  --ok:#1f7a4d;--ok-bg:#e4f3ea;--ng:#b4231b;--ng-bg:#fbe8e6;
+  --tip:#1f7a4d;--tip-bg:#e6f4ec;--info:#2457a6;--info-bg:#e8eef9;--warn:#9a5600;--warn-bg:#fcefd9;--note:#5d6570;--note-bg:#eef0f2;
+  --d0:#3b3f8f;--d1:#2f6bc9;--d2:#0f7a89;--d3:#2b8452;--d4:#7a4cbd;
+  --code-bg:#1f2530;--code-ink:#e6e9ef;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}}
+:root[data-theme="dark"]{
+  --bg:#13161b;--surface:#1b1f26;--surface-2:#242931;--ink:#e6e8eb;--muted:#a2aab5;--line:#343a44;
+  --accent:#7ea8ff;--accent-soft:#1d2940;--accent-ink:#0f1520;
+  --must:#ff8f75;--must-bg:#3a201a;--und:#eab94c;--und-bg:#352a12;--ref:#a2aab5;--ref-bg:#2a2f37;
+  --ok:#62d29a;--ok-bg:#15301f;--ng:#ff7d74;--ng-bg:#3a1c1b;
+  --tip:#62d29a;--tip-bg:#15301f;--info:#7ea8ff;--info-bg:#1b2740;--warn:#f1b45c;--warn-bg:#352611;--note:#a2aab5;--note-bg:#242931;
+  --code-bg:#0e1116;--shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;font-size:16px;line-height:1.85}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+p{margin:.75em 0}
+ul,ol{padding-left:1.4em}
+li{margin:.25em 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+:not(pre)>code{background:var(--surface-2);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+pre{background:var(--code-bg);color:var(--code-ink);padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:.82rem;line-height:1.7;margin:1em 0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700}
+
+.appbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.appbar .in{max-width:820px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.appbar .ttl{flex:1;min-width:0;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .ttl span{color:var(--muted);font-weight:600;margin-right:6px}
+.segctl{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px}
+.segctl button{border:0;background:transparent;border-radius:999px;padding:3px 9px;font-size:.74rem;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.segctl button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;width:34px;height:32px;cursor:pointer;font-size:.95rem;line-height:1;flex:none}
+.progress{height:3px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.tocpanel{max-width:820px;margin:0 auto;padding:6px 12px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.tocpanel a{font-size:.8rem;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink)}
+.tocpanel[hidden]{display:none}
+
+.page{max-width:820px;margin:0 auto;padding:0 16px 80px}
+.hero{margin:18px 0 8px;padding:20px 18px 18px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--d0),var(--d1),var(--d2),var(--d3),var(--d4))}
+.hero .eyebrow{font-size:.78rem;color:var(--muted);margin:4px 0 0;letter-spacing:.04em}
+.hero h1{font-size:1.55rem;line-height:1.4;margin:.15em 0 .4em}
+.hero .one{font-size:1rem;margin:.6em 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0 0}
+.chip{font-size:.72rem;line-height:1.6;padding:1px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+h2{font-size:1.3rem;line-height:1.45;margin:2.4em 0 .7em;scroll-margin-top:70px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:.9rem}
+h3{font-size:1.08rem;line-height:1.5;margin:1.9em 0 .5em;padding-left:.6em;border-left:4px solid var(--accent);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+h4{font-size:.95rem;margin:1.4em 0 .4em}
+.badge{display:inline-block;font-size:.7rem;font-weight:800;line-height:1.7;padding:0 8px;border-radius:6px;white-space:nowrap;vertical-align:middle}
+.badge.must{color:var(--must);background:var(--must-bg)}
+.badge.und{color:var(--und);background:var(--und-bg)}
+.badge.ref{color:var(--ref);background:var(--ref-bg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1em 0;box-shadow:var(--shadow)}
+.callout{border-radius:12px;padding:11px 14px;margin:1em 0}
+.callout>.ct{font-weight:800;font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.callout>:last-child{margin-bottom:0}
+.callout p{margin:.35em 0}
+.callout.tip{background:var(--tip-bg)}.callout.tip>.ct{color:var(--tip)}
+.callout.info{background:var(--info-bg)}.callout.info>.ct{color:var(--info)}
+.callout.warn{background:var(--warn-bg)}.callout.warn>.ct{color:var(--warn)}
+.callout.note{background:var(--note-bg)}.callout.note>.ct{color:var(--note)}
+details.gloss{background:var(--info-bg);border-radius:12px;margin:1em 0}
+details.gloss>summary{cursor:pointer;padding:9px 14px;font-weight:800;font-size:.85rem;color:var(--info);list-style:none}
+details.gloss>summary::-webkit-details-marker{display:none}
+details.gloss>summary::before{content:"＋ ";}
+details.gloss[open]>summary::before{content:"－ ";}
+details.gloss dl{margin:0;padding:0 14px 10px}
+details.gloss dt{font-weight:700;margin-top:.4em}
+details.gloss dd{margin:0 0 0 1em;font-size:.93rem}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.6}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.nw{white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini .mh{font-weight:800;font-size:.9rem;margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mini p{margin:.3em 0;font-size:.92rem}
+.muted{color:var(--muted)}
+.small{font-size:.84rem}
+.key3{display:grid;gap:8px;margin:1em 0;counter-reset:k}
+.key3 div{counter-increment:k;background:var(--must-bg);border-radius:12px;padding:10px 14px 10px 48px;position:relative;font-size:.95rem}
+.key3 div::before{content:counter(k);position:absolute;left:14px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--must);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.freq{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.freq i{width:8px;height:8px;border-radius:2px;background:var(--line)}
+.freq i.on{background:var(--accent)}
+body[data-filter="2"] [data-lv="1"]{display:none!important}
+body[data-filter="3"] [data-lv="1"],body[data-filter="3"] [data-lv="2"]{display:none!important}
+
+.ix{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:1.1em 0;box-shadow:var(--shadow)}
+.ix .ixh{font-size:.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;letter-spacing:.03em}
+.ix .ixh::before{content:"▶ 操作してみる  ";}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 12px;font-size:.84rem;font-weight:700;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.counter{font-size:.8rem;color:var(--muted);margin-left:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.bad[aria-pressed="true"]{background:var(--ng);border-color:var(--ng);color:#fff}
+.fld{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fld label{font-size:.78rem;font-weight:800;color:var(--muted)}
+.inp{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:6px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.95rem;min-width:0}
+.inp.err{border-color:var(--ng);background:var(--ng-bg)}
+
+/* domain tree */
+.dtree{display:flex;flex-direction:column;gap:0;margin-top:10px}
+.dnode{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);position:relative;margin-left:calc(var(--i) * 14px)}
+.dnode+.dnode{margin-top:14px}
+.dnode+.dnode::before{content:"↓";position:absolute;top:-17px;left:14px;color:var(--muted);font-size:.8rem}
+.dnode .dn{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:#fff;border-radius:7px;padding:1px 8px;align-self:start;white-space:nowrap}
+.dnode .dk{font-weight:800;font-size:.84rem}
+.dnode .dd{grid-column:2;font-size:.8rem;color:var(--muted);line-height:1.55}
+
+/* zone reader */
+.zone td{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;white-space:nowrap;cursor:pointer}
+.zone tr.sel td{background:var(--accent-soft)}
+.zone td.ty{font-weight:800;color:var(--accent)}
+.zexp{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:.9rem;min-height:3em}
+
+/* drill */
+.drill .dq{font-size:1rem;font-weight:800;text-align:center;margin:6px 0 10px}
+.drill .dq .big{display:block;font-size:1.7rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);line-height:1.3}
+.drill .dopts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drill .dres{text-align:center;font-weight:800;margin-top:8px;min-height:1.5em;font-size:.92rem}
+.drill .dres.ok{color:var(--ok)}.drill .dres.ng{color:var(--ng)}
+.drill .weak{font-size:.78rem;color:var(--muted);margin-top:6px}
+.opt{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;font-size:.88rem;font-weight:700;cursor:pointer;text-align:left;line-height:1.45}
+.opt:hover{border-color:var(--accent)}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.opt.ng{background:var(--ng-bg);border-color:var(--ng);color:var(--ng)}
+.opt:disabled{cursor:default}
+
+/* odds */
+.odds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media (max-width:640px){.odds{grid-template-columns:1fr}}
+.odds div{background:var(--surface-2);border-radius:10px;padding:8px 12px}
+.odds b{display:block;font-size:1.3rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.odds span{font-size:.76rem;color:var(--muted);font-weight:700}
+.oddsbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:6px}
+.oddsbar i{display:block;height:100%;background:var(--ng);transition:width .3s}
+
+/* chain of trust */
+.chain{display:flex;flex-direction:column;gap:0}
+.clink{border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface);opacity:.45;transition:all .2s;position:relative}
+.clink+.clink{margin-top:16px}
+.clink+.clink::before{content:"↓ 保証";position:absolute;top:-19px;left:16px;font-size:.7rem;font-weight:800;color:var(--muted)}
+.clink .ch{font-weight:800;font-size:.9rem;display:flex;gap:6px;align-items:center}
+.clink .cd{font-size:.8rem;color:var(--muted);margin-top:2px}
+.clink.on{opacity:1;border-color:var(--ok)}
+.clink.on .ch::before{content:"✔";color:var(--ok)}
+.clink.fail{opacity:1;border-color:var(--ng);background:var(--ng-bg)}
+.clink.fail .ch::before{content:"✖";color:var(--ng)}
+.clink .zone-tag{font-size:.68rem;font-weight:800;border-radius:5px;padding:0 6px;color:#fff}
+
+/* threat matrix */
+.tm .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+@media (max-width:640px){.tm .tcards{grid-template-columns:1fr}}
+.tcard{border-radius:12px;padding:10px 12px;background:var(--surface-2)}
+.tcard .tt{font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.tcard .mk{font-size:1.4rem;font-weight:900;line-height:1}
+.tcard.o{background:var(--ok-bg)}.tcard.o .mk{color:var(--ok)}
+.tcard.x{background:var(--ng-bg)}.tcard.x .mk{color:var(--ng)}
+.tcard.p{background:var(--und-bg)}.tcard.p .mk{color:var(--und)}
+.tcard p{font-size:.84rem;margin:.3em 0 0}
+
+/* sequence stepper */
+.shead{display:grid;gap:4px;margin-bottom:4px}
+.sactor{background:var(--accent);color:var(--accent-ink);font-size:.7rem;font-weight:800;text-align:center;padding:5px 3px;border-radius:8px;line-height:1.3}
+.sactor.bad{background:var(--ng);color:#fff}
+.slanes{position:relative;min-height:40px;padding:6px 0 4px}
+.sline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--line)}
+.srow{position:relative;padding:6px 0 10px;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.slab{text-align:center;font-size:.84rem;line-height:1.4;position:relative;z-index:1}
+.slab b{background:var(--surface);padding:0 6px;border-radius:6px}
+.stag{display:inline-block;font-size:.66rem;font-weight:800;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:0 5px;margin-right:4px;vertical-align:middle}
+.strack{position:relative;height:12px}
+.sarrow{position:absolute;top:5px;height:2px;background:var(--accent)}
+.sarrow.r::after{content:"";position:absolute;right:-3px;top:-5px;border-left:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.sarrow.l::after{content:"";position:absolute;left:-3px;top:-5px;border-right:10px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.srow.bad .sarrow{background:var(--ng)}
+.srow.bad .sarrow.r::after{border-left-color:var(--ng)}
+.srow.bad .sarrow.l::after{border-right-color:var(--ng)}
+.srow.bad .slab b{color:var(--ng)}
+.sdesc{text-align:center;font-size:.76rem;color:var(--muted);line-height:1.45;position:relative;z-index:1;margin:2px 4%}
+.sdesc span{background:var(--surface);padding:0 4px}
+.snote-in{position:relative;z-index:1;margin:0 4%;text-align:center;font-size:.8rem;font-weight:800;background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:5px 8px}
+.srow.bad .snote-in{background:var(--ng-bg);color:var(--ng)}
+.srow.cur .slab b{outline:2px solid var(--accent);outline-offset:1px}
+.srow.bad.cur .slab b{outline-color:var(--ng)}
+.sinfo{margin-top:6px;font-size:.88rem;background:var(--surface-2);border-radius:10px;padding:8px 12px;min-height:2.6em}
+
+/* quiz */
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:1.4em 0;box-shadow:var(--shadow)}
+.quiz .qh{display:flex;gap:8px;align-items:baseline}
+.quiz .qn{flex:none;font-weight:900;color:var(--accent)}
+.quiz .qopts{display:grid;gap:6px;margin-top:10px}
+.quiz .opt b{display:inline-block;width:1.6em;color:var(--accent)}
+.quiz .opt.ok b,.quiz .opt.ng b{color:inherit}
+.qres{margin-top:10px;font-weight:900;font-size:.95rem}
+.qres.ok{color:var(--ok)}.qres.ng{color:var(--ng)}
+.qexp{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:.93rem}
+.qexp[hidden],.qres[hidden]{display:none}
+.quiz textarea{width:100%;min-height:84px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem;background:var(--surface-2);color:var(--ink);resize:vertical}
+.quiz .whint{font-size:.78rem;color:var(--muted)}
+.ansbox{background:var(--ok-bg);border-radius:10px;padding:8px 12px;margin:.6em 0;font-weight:700}
+.quiz.mini{padding:10px 14px;margin:1.3em 0;border-left:5px solid var(--und);box-shadow:none}
+.quiz.mini .qn{color:var(--und);font-size:.8rem}
+.quiz.mini .qopts{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+details.review{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1em 0}
+details.review>summary{cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem;list-style:none}
+details.review>summary::-webkit-details-marker{display:none}
+details.review>summary::before{content:"↺ ";color:var(--und)}
+details.review .rb{padding:0 14px 6px}
+ul.rubric{list-style:none;padding:0;margin:.4em 0}
+ul.rubric li{margin:.2em 0}
+ul.rubric label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer}
+ul.rubric input{margin-top:.45em;accent-color:var(--ok);flex:none}
+.rbres{font-weight:800;font-size:.85rem;color:var(--ok)}
+.pred .pq2{font-weight:800;margin-bottom:6px}
+.pred .popts{display:flex;flex-wrap:wrap;gap:6px}
+.pred .opt{padding:5px 10px}
+.predtoggle{font-size:.76rem;display:flex;gap:5px;align-items:center;color:var(--muted);cursor:pointer}
+
+details.flip{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.flip>summary{list-style:none;cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem}
+details.flip>summary::-webkit-details-marker{display:none}
+details.flip>summary::after{content:"タップで答え";display:block;font-size:.7rem;color:var(--muted);font-weight:700}
+details.flip[open]>summary::after{content:"";}
+details.flip .fb{padding:0 14px 12px;font-size:.9rem}
+details.flip .fb .mem{display:inline-block;margin-top:4px;background:var(--accent-soft);color:var(--accent);font-weight:800;border-radius:8px;padding:0 8px;font-size:.82rem}
+.flips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.flips{grid-template-columns:1fr}}
+
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.sheet{grid-template-columns:1fr}}
+.sheet .sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;line-height:1.6}
+.sheet .sc h5{margin:0 0 6px;font-size:.85rem;color:var(--accent)}
+.sheet .sc.wide{grid-column:1/-1}
+.sheet .sc p{margin:.2em 0}
+
+.ck{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:1em 0;overflow:hidden}
+.ck .ckh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-2);font-weight:800;font-size:.9rem}
+.ck .ckh .cnt{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.ck .bar{height:4px;background:var(--line)}
+.ck .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.ck ul{list-style:none;margin:0;padding:0}
+.ck li{margin:0;border-top:1px solid var(--line)}
+.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 14px 4px;cursor:pointer;font-size:.92rem}
+.ck input{margin-top:.42em;width:18px;height:18px;flex:none;accent-color:var(--ok)}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.ck details.ka{margin:0 14px 8px 42px}
+.ck details.ka>summary{cursor:pointer;font-size:.76rem;font-weight:800;color:var(--accent);list-style:none;display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 10px}
+.ck details.ka>summary::-webkit-details-marker{display:none}
+.ck details.ka[open]>summary{background:var(--accent-soft)}
+.ck details.ka .kb{font-size:.88rem;background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-top:4px;line-height:1.65}
+.slog{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:.8rem}
+.slog b{font-weight:800}
+.slog .tipline{flex-basis:100%;color:var(--muted);font-size:.78rem;line-height:1.5}
+.navfoot{display:flex;justify-content:space-between;gap:10px;margin-top:3em;padding-top:1em;border-top:1px solid var(--line);font-size:.9rem}
+.navfoot a{font-weight:800;text-decoration:none}
+
+/* break point */
+.breakpt{display:flex;align-items:center;gap:10px;margin:2.6em 0 0;color:var(--muted);font-size:.8rem;font-weight:800;text-align:center}
+.breakpt::before,.breakpt::after{content:"";flex:1;height:1px;background:var(--line)}
+/* config sandbox */
+.sbx .set{display:grid;gap:6px}
+.sbx .sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--surface-2);border-radius:10px;padding:7px 10px}
+@media (max-width:640px){.sbx .sr{grid-template-columns:1fr}}
+.sbx .sr .lab{font-size:.85rem;font-weight:700}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg2 button{border:0;background:var(--surface);padding:4px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.rk{display:grid;gap:6px;margin-top:12px}
+.rk .r{display:grid;grid-template-columns:2.2em 1fr;gap:2px 8px;align-items:start;background:var(--surface-2);border-radius:10px;padding:7px 10px}
+.rk .r .m{font-size:1.25rem;font-weight:900;line-height:1.2;text-align:center}
+.rk .r.o .m{color:var(--ok)}.rk .r.x .m{color:var(--ng)}.rk .r.p .m{color:var(--und)}
+.rk .r.o{background:var(--ok-bg)}.rk .r.x{background:var(--ng-bg)}
+.rk .r .s{font-weight:800;font-size:.86rem}
+.rk .r .w{grid-column:2;font-size:.82rem;line-height:1.5}
+.sbxscore{margin-top:10px;font-weight:900;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.sbxscore.done{background:var(--ok-bg);color:var(--ok)}
+/* ---------- ch04 ---------- */
+.hero::before{background:linear-gradient(90deg,var(--d4),var(--d1),var(--d2))}
+.msgbox{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:.6em 0}
+.msgbox .mh2{font-size:.74rem;font-weight:800;color:var(--muted);background:var(--surface-2);padding:4px 10px}
+.msgbox .ln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;padding:4px 10px;border-top:1px solid var(--line);cursor:pointer;white-space:pre-wrap;word-break:break-all;line-height:1.5}
+.msgbox .ln:hover{background:var(--accent-soft)}
+.msgbox .ln.sel{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}
+.msgbox .ln.blank{color:var(--muted);font-style:italic}
+.cksim .opts2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.cksim .opts2 label{font-size:.84rem;font-weight:700;display:flex;gap:5px;align-items:center;cursor:pointer}
+.cksim .opts2 select{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:3px 6px}
+.cksetc{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:6px 10px;margin-bottom:10px;word-break:break-all}
+.ckres{display:grid;gap:6px}
+.ckres .r{display:grid;grid-template-columns:2.2em 1fr;gap:4px 8px;align-items:start;background:var(--surface-2);border-radius:10px;padding:7px 10px}
+.ckres .r .m{font-size:1.25rem;font-weight:900;line-height:1.2;text-align:center}
+.ckres .r.o .m{color:var(--ok)}.ckres .r.x .m{color:var(--ng)}.ckres .r.p .m{color:var(--und)}
+.ckres .r .s{font-weight:800;font-size:.86rem}
+.ckres .r .w{grid-column:2;font-size:.8rem;color:var(--muted);line-height:1.5}
+.ckwarn{background:var(--ng-bg);color:var(--ng);font-weight:800;border-radius:10px;padding:8px 12px;font-size:.88rem}
+.orgres{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px 10px;align-items:center;font-size:.86rem;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.orgres .h{font-size:.72rem;font-weight:800;color:var(--muted)}
+.orgres .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;word-break:break-all}
+.orgres .m{font-weight:900}
+.orgres .m.o{color:var(--ok)}.orgres .m.x{color:var(--ng)}
+.verdict{margin-top:8px;font-weight:900;padding:8px 12px;border-radius:10px}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)}.verdict.ng{background:var(--ng-bg);color:var(--ng)}
+.logtbl td{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.76rem;white-space:nowrap}
+.drill .dq .big.txt{font-family:inherit;font-size:1.05rem}
+</style>
+</head>
+<body data-filter="1">
+
+<header class="appbar">
+  <div class="in">
+    <div class="ttl"><span>04</span>HTTPとWebの仕組み</div>
+    <div class="segctl" role="group" aria-label="覚える度で絞り込む">
+      <button class="fbtn" data-f="1" aria-pressed="true">全部</button>
+      <button class="fbtn" data-f="2" aria-pressed="false">★★以上</button>
+      <button class="fbtn" data-f="3" aria-pressed="false">★★★</button>
+    </div>
+    <button class="iconbtn" id="tocBtn" aria-expanded="false" aria-label="目次">☰</button>
+    <button class="iconbtn" id="themeBtn" aria-label="ライト・ダーク切り替え">◐</button>
+  </div>
+  <div class="tocpanel" id="tocPanel" hidden></div>
+  <div class="progress"><i id="progress"></i></div>
+</header>
+
+<main class="page">
+<noscript><div class="callout warn"><div class="ct">JavaScript が無効です</div><p>本文は読めますが、図の操作・採点・チェックリストの保存は動きません。ビューアの設定で JavaScript を有効にしてください。</p></div></noscript>
+
+<section class="hero">
+  <p class="eyebrow">情報処理安全確保支援士 基礎テキスト ／ 1か月目：ネットワーク</p>
+  <h1>04. HTTPとWebの仕組み</h1>
+  <p class="one">HTTP は「1回のリクエストに1回のレスポンスを返す」だけの単純な約束で、前のやり取りを覚えていない。その弱点を補う <strong>Cookie とセッション</strong>、通信を中継する<strong>プロキシ</strong>、そしてブラウザが利用者を守るために持つ<strong>同一オリジンポリシーやセキュリティヘッダ</strong>が、Web のセキュリティの土台になる。Web 開発者が毎日触っている部分だが、<strong>「なぜその設定で安全なのか」を説明できること</strong>が試験では問われる。</p>
+  <div class="chips">
+    <span class="chip">通読 約75分</span><span class="chip">重要度 高</span>
+    <span class="chip">A-1 16</span><span class="chip">A-2 16-4 / 26-1</span><span class="chip">B 2-5 / 3-5</span>
+  </div>
+</section>
+<div class="slog" id="slog"></div>
+
+<details class="review" open>
+  <summary>前の章の復習（3問）— 読み始める前に、03章を思い出す</summary>
+  <div class="rb">
+    <div class="quiz mini" data-ans="イ">
+      <div class="qh"><span class="qn">03章</span><div>PC からの再帰問い合わせを受けて、代わりに調べ回るのは？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>権威 DNS サーバ</button><button class="opt" data-k="イ"><b>イ</b>キャッシュ DNS サーバ</button><button class="opt" data-k="ウ"><b>ウ</b>ルートサーバ</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>キャッシュ DNS サーバ（フルサービスリゾルバ）。自組織の利用者だけに答えるべきで、誰にでも答えるとオープンリゾルバになる。</p></div>
+    </div>
+    <div class="quiz mini" data-ans="ア">
+      <div class="qh"><span class="qn">03章</span><div>DNSSEC でできることは？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>応答の改ざんを署名で検知する</button><button class="opt" data-k="イ"><b>イ</b>問い合わせを暗号化する</button><button class="opt" data-k="ウ"><b>ウ</b>DDoS 攻撃を防ぐ</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>DNSSEC は署名で改ざんを検知する。暗号化は DoT・DoH。この章の HSTS も「暗号化そのもの」ではなく「暗号化された通信を必ず使わせる」仕組みである点に注意して読もう。</p></div>
+    </div>
+    <div class="quiz mini" data-ans="ウ">
+      <div class="qh"><span class="qn">03章</span><div>DoH（DNS over HTTPS）が組織にとって注意を要するのはなぜ？</div></div>
+      <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>DNS が使えなくなるから</button><button class="opt" data-k="イ"><b>イ</b>通信が暗号化されないから</button><button class="opt" data-k="ウ"><b>ウ</b>普通の HTTPS に紛れ、社内の DNS 監視をすり抜けられるから</button></div>
+      <div class="qres" hidden></div><div class="qexp" hidden><p>DoH は 443 番の HTTPS として流れるので、社内の DNS フィルタやログを経由しない。この章では、その HTTPS の通信を中継・監視するプロキシを扱う。</p></div>
+    </div>
+  </div>
+</details>
+
+<div class="callout note">
+  <div class="ct">この章の読み方</div>
+  <p><span class="badge must">★★★ 暗記</span> 試験で直接問われる　<span class="badge und">★★ 理解</span> 説明できれば解ける　<span class="badge ref">★ 参考</span> 覚えなくてよい。上のバーで表示を絞り込める。XSS・CSRF などの脆弱性そのものは第14章で扱い、この章ではその前提になる仕組みを押さえる。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="web">Web開発で言うと</h2>
+<p>この章で扱うものは、ほとんどが普段の開発で目にしている。違いは「動けばよい」ではなく、<strong>「攻撃者に悪用されない設定になっているか」</strong>という目で見ることだ。</p>
+<div class="grid3">
+  <div class="mini"><div class="mh">ログイン状態の維持</div><p><code>Set-Cookie: session_id=...</code> を返すと、ブラウザが以後のリクエストに付けてくる。<strong>この値を盗まれると、パスワードなしでなりすまされる</strong>（第4節）</p></div>
+  <div class="mini"><div class="mh">CORS エラー</div><p>フロントから別ドメインの API を呼ぶと出るあのエラー。<strong>サーバを守る仕組みではなく、ブラウザが利用者を守る仕組みの一部</strong>（第7節）</p></div>
+  <div class="mini"><div class="mh">nginx の設定</div><p><code>proxy_pass</code> で裏のアプリに転送するのは<strong>リバースプロキシ</strong>。<code>add_header Strict-Transport-Security ...</code> は<strong>セキュリティヘッダ</strong>（第6・8節）</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="pos">試験での位置づけ</h2>
+<div class="grid3">
+  <div class="mini"><div class="mh">科目A-1 <span class="freq"><i class="on"></i><i class="on"></i><i></i></span></div><p>HTTP の仕組み、Cookie、プロキシの役割</p></div>
+  <div class="mini"><div class="mh">科目A-2 <span class="freq"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><p>Cookie の属性（Secure・HttpOnly・SameSite）、HSTS、CSP、同一オリジンポリシー、CORS</p></div>
+  <div class="mini"><div class="mh">科目B <span class="freq"><i class="on"></i><i class="on"></i><i class="on"></i></span></div><p>Web アプリの診断・改修の事例。プロキシのログからの不審な通信の発見</p></div>
+</div>
+<p class="small muted">※ 頻度は旧制度の出題傾向から見た目安。新制度の出題実績はまだない。</p>
+<h4>これだけは覚える3つ</h4>
+<div class="key3">
+  <div><strong>Cookie の属性</strong>：Secure（HTTPS のときだけ送る）、HttpOnly（JavaScript から読めない）、SameSite（別サイトからのリクエストで送るかを制御）</div>
+  <div><strong>同一オリジンポリシー</strong>：オリジン＝スキーム＋ホスト＋ポート。別オリジンのデータは JavaScript で読めない。CORS はそれを例外的に緩める仕組み</div>
+  <div><strong>フォワードプロキシとリバースプロキシ</strong>の違いと、<strong>HSTS</strong>（ブラウザに HTTPS だけを使わせる）</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s1"><span class="no">1</span>HTTP の基本：リクエストとレスポンス <span class="badge must">★★★ 暗記</span></h2>
+<p>HTTP（HyperText Transfer Protocol）は、<strong>クライアントがリクエストを送り、サーバがレスポンスを返す</strong>アプリケーション層（L7）のプロトコルである。メッセージは「1行目（リクエスト行／ステータス行）」「ヘッダ」「空行」「ボディ」でできている。</p>
+<div class="ix" id="anat">
+  <div class="ixh">行をタップすると、その行の意味とセキュリティ上の注意点が出る</div>
+  <div class="msgbox" id="reqBox"><div class="mh2">リクエスト（ブラウザ → サーバ）</div></div>
+  <div class="msgbox" id="resBox"><div class="mh2">レスポンス（サーバ → ブラウザ）</div></div>
+  <div class="zexp" id="anatExp">行をタップする</div>
+</div>
+<div class="callout warn"><div class="ct">HTTP はステートレス <span class="badge must">★★★</span></div><p>HTTP は<strong>前のリクエストを覚えていない</strong>（ステートレス）。1回目にログインしても、2回目のリクエストを送ってきたのが同じ人かを HTTP 自体は区別できない。そこで<strong>Cookie にセッション ID を入れて毎回送らせる</strong>（第4節）。この「毎回送られる合言葉」こそが、攻撃者が最も欲しがるものになる。</p></div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>HTTP が「ステートレス」とはどういうことか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>通信が暗号化されない</button><button class="opt" data-k="イ"><b>イ</b>前のリクエストの内容を覚えていない</button><button class="opt" data-k="ウ"><b>ウ</b>コネクションを使わない</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>ステートレス＝状態（誰とどこまでやり取りしたか）を持たない。だから Cookie とセッション ID で「同じ人」を見分ける。暗号化の有無（HTTPS かどうか）とは別の話。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s2"><span class="no">2</span>メソッドとステータスコード <span class="badge must">★★★ 暗記</span></h2>
+<h3>主なメソッド</h3>
+<div class="tw"><table>
+  <tr><th>メソッド</th><th>用途</th><th>安全<span class="badge und">★★</span></th><th>べき等<span class="badge und">★★</span></th></tr>
+  <tr><td class="mono">GET</td><td>取得する</td><td>○</td><td>○</td></tr>
+  <tr><td class="mono">POST</td><td>送信する・作成する</td><td>×</td><td>×</td></tr>
+  <tr><td class="mono">PUT</td><td>置き換える</td><td>×</td><td>○</td></tr>
+  <tr><td class="mono">DELETE</td><td>削除する</td><td>×</td><td>○</td></tr>
+  <tr data-lv="2"><td class="mono">HEAD</td><td>ヘッダだけ取得する</td><td>○</td><td>○</td></tr>
+  <tr data-lv="2"><td class="mono">OPTIONS</td><td>使える機能を問い合わせる（CORS のプリフライト）</td><td>○</td><td>○</td></tr>
+  <tr data-lv="2"><td class="mono">CONNECT</td><td>プロキシにトンネルを作らせる（HTTPS の中継。第6節）</td><td>×</td><td>×</td></tr>
+</table></div>
+<details class="gloss"><summary>用語ミニ辞典</summary><dl>
+  <dt>安全（safe）</dt><dd>サーバの状態を変えない、読み取りだけのメソッド。</dd>
+  <dt>べき等（idempotent）</dt><dd>同じリクエストを何回送っても、1回送ったのと結果が同じになること。PUT で同じ内容に2回置き換えても結果は同じ。POST は2回送ると2件作られうる。</dd>
+</dl></details>
+<div class="callout warn" data-lv="2"><div class="ct">GET のパラメータに秘密を入れない <span class="badge und">★★</span></div><p>GET のパラメータは URL に含まれるので、<strong>サーバやプロキシのアクセスログ、ブラウザの履歴、別サイトへ移動するときの Referer</strong> に残る。パスワードやトークンを URL に入れてはいけない。また、<strong>GET で状態を変える（削除などをする）設計は、リンクを踏ませるだけで操作されてしまう</strong>ので避ける（第14章の CSRF）。</p></div>
+
+<h3>主なステータスコード</h3>
+<div class="tw"><table>
+  <tr><th>コード</th><th>意味</th><th>覚える度</th></tr>
+  <tr><td class="mono">200</td><td>OK（成功）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">301 / 302</td><td>恒久的な移転 / 一時的な移転。<code>Location</code> ヘッダの URL へ移動させる（リダイレクト）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">401</td><td>Unauthorized：<strong>認証が必要</strong>（まだ誰か分かっていない）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">403</td><td>Forbidden：<strong>アクセスが禁止</strong>（誰かは分かったが、権限がない）</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">404</td><td>Not Found：見つからない</td><td><span class="badge must">★★★</span></td></tr>
+  <tr><td class="mono">500</td><td>Internal Server Error：サーバ内部のエラー</td><td><span class="badge must">★★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">304</td><td>Not Modified：変更なし（キャッシュを使ってよい）</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">400</td><td>Bad Request：リクエストの形式が不正</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">407</td><td>Proxy Authentication Required：プロキシの認証が必要</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">429</td><td>Too Many Requests：リクエストが多すぎる（レート制限）</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">502</td><td>Bad Gateway：中継先のサーバから不正な応答（プロキシ・ゲートウェイで発生）</td><td><span class="badge und">★★</span></td></tr>
+  <tr data-lv="2"><td class="mono">503</td><td>Service Unavailable：一時的に利用できない（過負荷・メンテナンス）</td><td><span class="badge und">★★</span></td></tr>
+</table></div>
+<p class="small">覚え方：<strong>2xx 成功、3xx 移動、4xx クライアント側の問題、5xx サーバ側の問題</strong>。</p>
+<div class="ix drill" id="stDrill">
+  <div class="ixh">ステータスコードのドリル（間違えたものほど多く出題される）</div>
+  <div class="tabs" id="stMode"></div>
+  <div class="dq" id="stQ"></div>
+  <div class="dopts" id="stOpts"></div>
+  <div class="dres" id="stRes"></div>
+  <div class="weak" id="stWeak"></div>
+  <div class="ctl"><button class="btn pri" id="stNext">次の問題 ▶</button><span class="counter" id="stScore"></span></div>
+</div>
+<div class="callout note" data-lv="1"><div class="ct">エラー画面とログ <span class="badge ref">★ 参考</span></div><p>500 エラーの画面にスタックトレースや SQL 文をそのまま出すと、攻撃者に内部の構造を教えることになる。利用者向けには簡単なメッセージだけを出し、詳細はサーバのログに残す。</p></div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>ログインはできているが、管理者専用のページにアクセスする権限がない利用者に返すのにふさわしいステータスコードは？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>403</button><button class="opt" data-k="イ"><b>イ</b>401</button><button class="opt" data-k="ウ"><b>ウ</b>404</button><button class="opt" data-k="エ"><b>エ</b>500</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>誰かは分かった（認証済み）が権限がない＝403 Forbidden。401 は「まだ誰か分からない（認証が必要）」。認証と認可の違い（第10・11章）にもつながる。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s3"><span class="no">3</span>主なヘッダ <span class="badge und">★★ 理解</span></h2>
+<div class="tw"><table>
+  <tr><th>ヘッダ</th><th>向き</th><th>意味と、セキュリティ上の注意</th></tr>
+  <tr><td class="mono">Host</td><td>要求</td><td>接続先のホスト名。1つの IP アドレスで複数のサイトを運用できる（バーチャルホスト）</td></tr>
+  <tr><td class="mono">User-Agent</td><td>要求</td><td>ブラウザの種類。<strong>自由に偽装できる</strong>ので、これで利用者を信用しない</td></tr>
+  <tr><td class="mono">Referer</td><td>要求</td><td>直前に見ていたページの URL。URL に秘密情報があると移動先に漏れる</td></tr>
+  <tr><td class="mono">Cookie / Set-Cookie</td><td>要求 / 応答</td><td>Cookie の送信 / 保存の指示（第4節）</td></tr>
+  <tr><td class="mono">Authorization</td><td>要求</td><td>認証情報。Basic 認証はユーザ名とパスワードを Base64 で並べただけで<strong>暗号化ではない</strong>ので、必ず HTTPS と組み合わせる（第10章）</td></tr>
+  <tr><td class="mono">Location</td><td>応答</td><td>リダイレクト先。利用者の入力をそのまま入れると、外部の偽サイトに飛ばせてしまう（オープンリダイレクト。第14章）</td></tr>
+  <tr><td class="mono">Content-Type</td><td>両方</td><td>ボディの形式（text/html、application/json など）</td></tr>
+  <tr><td class="mono">Server</td><td>応答</td><td>サーバソフトウェアの名前。バージョンまで出すと、既知の脆弱性を狙う偵察に使われる</td></tr>
+</table></div>
+<p class="small muted">リクエストもヘッダも、送る側が自由に書ける。<strong>ブラウザから来たように見えても、攻撃者は好きな値を送れる</strong>ことを前提に、サーバ側で検証する。</p>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="s4"><span class="no">4</span>Cookie とセッション管理 <span class="badge must">★★★ 暗記</span></h2>
+<p>ログインに成功すると、サーバは推測できない長いランダムな文字列（<strong>セッション ID</strong>）を発行し、<code>Set-Cookie</code> でブラウザに保存させる。以後ブラウザは、同じサイトへのリクエストのたびにその Cookie を自動で送り、サーバはセッション ID から「ログイン済みの誰か」を判断する。</p>
+<div class="grid3">
+  <div class="mini" style="border-top:4px solid var(--ng)"><div class="mh">セッションハイジャック</div><p>セッション ID を盗んで、本人になりすます。盗み方は通信の盗聴、XSS による Cookie の読み取りなど</p></div>
+  <div class="mini" style="border-top:4px solid var(--ng)"><div class="mh">セッション固定化攻撃</div><p>攻撃者が用意したセッション ID を利用者に使わせ、ログイン後もその ID が使われ続けるのを狙う。<strong>対策はログイン時にセッション ID を新しく発行し直す</strong></p></div>
+  <div class="mini" style="border-top:4px solid var(--ng)"><div class="mh">推測可能な ID</div><p>連番や時刻から作った ID は推測される。暗号論的に安全な乱数で、十分な長さにする</p></div>
+</div>
+<p class="small muted">攻撃の詳しい流れは第14章で扱う。ここでは、Cookie を守る<strong>属性</strong>を押さえる。</p>
+
+<h3>Cookie の属性 <span class="badge must">★★★ 暗記</span></h3>
+<div class="tw"><table>
+  <tr><th>属性</th><th>効果</th><th>主に防ぐもの</th></tr>
+  <tr><td class="mono">Secure</td><td><strong>HTTPS のときだけ</strong>送る</td><td>暗号化されていない通信での盗聴</td></tr>
+  <tr><td class="mono">HttpOnly</td><td><strong>JavaScript（document.cookie）から読めない</strong></td><td>XSS で Cookie を盗まれること</td></tr>
+  <tr><td class="mono">SameSite</td><td>別のサイトから来たリクエストで送るかを制御（Strict / Lax / None）</td><td>CSRF（第14章）</td></tr>
+  <tr data-lv="2"><td class="mono">Domain</td><td>指定するとサブドメインにも送る。<strong>指定しなければ、発行したホストだけ</strong></td><td>不要なサブドメインへの漏えい（指定しないほうが安全）</td></tr>
+  <tr data-lv="2"><td class="mono">Path</td><td>送る URL のパスの範囲</td><td>—（セキュリティの境界としては弱い）</td></tr>
+  <tr data-lv="1"><td class="mono">Expires / Max-Age</td><td>有効期限。指定しなければブラウザを閉じると消える（セッション Cookie）</td><td>—</td></tr>
+</table></div>
+<div class="ix cksim" id="cksim">
+  <div class="ixh">属性を切り替えて、それぞれの場面で Cookie が送られるか・読めるかを確かめる。最初は守りの弱い設定になっている</div>
+  <div class="opts2">
+    <label><input type="checkbox" id="ckSecure">Secure</label>
+    <label><input type="checkbox" id="ckHttpOnly">HttpOnly</label>
+    <label>SameSite <select id="ckSameSite"><option value="Strict">Strict</option><option value="Lax">Lax</option><option value="None">None</option><option value="" selected>（指定しない）</option></select></label>
+    <label>Domain <select id="ckDomain"><option value="">（指定しない）</option><option value="example.com" selected>example.com</option></select></label>
+  </div>
+  <div class="cksetc" id="ckSet"></div>
+  <div id="ckOut"></div>
+  <p class="small muted" style="margin:.5em 0 0">前提：Cookie は <code>https://www.example.com</code> がログイン時に発行したもの。「別のサイト」は攻撃者のサイト <code>https://evil.example.net</code> とする。</p>
+  <h4 style="margin:1em 0 0">お題：次の3つをすべて満たす設定を作る</h4>
+  <div class="rk" id="ckGoals"></div>
+</div>
+<div class="callout tip"><div class="ct">SameSite の3つの値</div><p><strong>Strict</strong>＝別のサイトからのリクエストでは一切送らない（リンクで来ても未ログイン状態に見える）。<strong>Lax</strong>＝別のサイトからのリンクで移動してきたとき（GET）だけ送り、フォームの POST や埋め込みでは送らない。<strong>None</strong>＝いつでも送る（Secure が必須）。指定しないときの扱いはブラウザによって違い、Chrome 系は Lax として扱う。</p></div>
+
+<div class="quiz mini" data-ans="ウ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>XSS の脆弱性があっても、セッション ID を JavaScript で読み取られないようにする Cookie の属性は？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>Secure</button><button class="opt" data-k="イ"><b>イ</b>SameSite=Strict</button><button class="opt" data-k="ウ"><b>ウ</b>HttpOnly</button><button class="opt" data-k="エ"><b>エ</b>Domain</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>HttpOnly を付けると document.cookie から見えなくなる。ただし XSS そのものが防げるわけではなく、Cookie を盗まれるという被害の1つを防ぐだけ（XSS で画面を書き換える、操作を代行するなどはできてしまう）。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="2">
+<h2 id="s5"><span class="no">5</span>HTTPS と HTTP のバージョン <span class="badge und">★★ 理解</span></h2>
+<p><strong>HTTPS</strong> は、HTTP を <strong>TLS</strong> で暗号化したもの（第09章）。中身は同じ HTTP で、TCP の上に TLS をはさむ。盗聴・改ざん・なりすまし（偽のサーバ）を防ぐ。</p>
+<div class="grid3">
+  <div class="mini"><div class="mh">HTTP/1.1</div><p>テキストでやり取りする。1つの接続で同時に1つのやり取りしかできない</p></div>
+  <div class="mini"><div class="mh">HTTP/2</div><p>バイナリ形式で、<strong>1つの接続で複数のやり取りを同時に</strong>行える（多重化）。ブラウザでは実質 HTTPS でのみ使われる</p></div>
+  <div class="mini"><div class="mh">HTTP/3</div><p><strong>QUIC（UDP）</strong>の上で動く（第01章）。通常 UDP の 443 番</p></div>
+</div>
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>HTTP/3 が下で使うプロトコルは？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>TCP</button><button class="opt" data-k="イ"><b>イ</b>QUIC（UDP の上）</button><button class="opt" data-k="ウ"><b>ウ</b>ICMP</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>HTTP/3 は QUIC の上で動き、QUIC は UDP を使う。HTTP/1.1 と HTTP/2 は TCP。</p></div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<div class="breakpt">前半ここまで（約35分）。続きは日を改めてもよい ― 後半はプロキシとブラウザの防御機構</div>
+<h2 id="s6"><span class="no">6</span>プロキシ <span class="badge must">★★★ 暗記</span></h2>
+<p>クライアントとサーバの間に入って、通信を<strong>代理で中継する</strong>サーバをプロキシと呼ぶ。どちら側の代理かで2種類ある。</p>
+<div class="grid2">
+  <div class="mini" style="border-top:4px solid var(--d1)"><div class="mh">フォワードプロキシ（社内側の代理）</div><p>社内の PC がインターネットに出るときに経由する</p><ul class="small"><li>URL フィルタリング（業務外・危険なサイトを止める）</li><li>アクセスログの記録（誰がどこへ）</li><li>利用者の認証（認証できない通信＝マルウェアを止める手がかりにも）</li><li>キャッシュ</li></ul></div>
+  <div class="mini" style="border-top:4px solid var(--d2)"><div class="mh">リバースプロキシ（サーバ側の代理）</div><p>インターネットからの接続を受け、内部の Web サーバへ転送する</p><ul class="small"><li>TLS の終端（復号）</li><li>負荷分散</li><li>WAF による検査（第06章）</li><li>内部のサーバを直接さらさない</li></ul></div>
+</div>
+<div class="ix seqx" data-seq="proxy"><div class="ixh">タブで3つの場面を切り替える。「HTTPS の中継」で、プロキシから何が見えるかに注目</div></div>
+<div class="callout warn" data-lv="2"><div class="ct">HTTPS とプロキシのログ <span class="badge und">★★</span></div><p>HTTPS の通信では、フォワードプロキシは <code>CONNECT ホスト名:443</code> で通り道を作るだけなので、<strong>ログに残るのは宛先のホスト名とポートまで</strong>。URL のパスや送信した中身は分からない。中身まで検査したい組織は、プロキシで TLS をいったん復号する <strong>TLS インスペクション</strong>（社内 PC にプロキシの証明書を信頼させる必要がある）を使う。</p></div>
+
+<div class="quiz mini" data-ans="ア">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>インターネットからの HTTPS 接続を受けて TLS を終端し、内部の複数の Web サーバへ振り分けるのは？</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>リバースプロキシ</button><button class="opt" data-k="イ"><b>イ</b>フォワードプロキシ</button><button class="opt" data-k="ウ"><b>ウ</b>キャッシュ DNS サーバ</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>サーバ側の代理＝リバースプロキシ。フォワードプロキシは社内の利用者側の代理で、外へ出る通信を中継する。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s7"><span class="no">7</span>同一オリジンポリシーと CORS</h2>
+<h3>同一オリジンポリシー <span class="badge must">★★★ 暗記</span></h3>
+<p><strong>オリジン</strong>は「<strong>スキーム（http / https）＋ホスト＋ポート</strong>」の組み合わせ。ブラウザは、<strong>あるオリジンのページの JavaScript が、別のオリジンのデータを読み取ることを禁止する</strong>。これを<strong>同一オリジンポリシー</strong>（Same-Origin Policy：SOP）と呼ぶ。</p>
+<p>もしこれがなければ、攻撃者のサイトを開いただけで、その裏で JavaScript があなたのネットバンキングのページを（あなたの Cookie 付きで）読み込み、残高や個人情報を抜き取れてしまう。</p>
+<div class="ix" id="org">
+  <div class="ixh">基準のページ <code>https://shop.example.com/</code> と同じオリジンかを判定する</div>
+  <div class="fld"><input class="inp" id="orgIn" value="https://shop.example.com/cart" style="flex:1;min-width:14em" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="ctl"><button class="btn" data-org="http://shop.example.com/">http://shop.example.com/</button><button class="btn" data-org="https://www.example.com/">https://www.example.com/</button><button class="btn" data-org="https://shop.example.com:8443/">https://shop.example.com:8443/</button><button class="btn" data-org="https://shop.example.com:443/api">https://shop.example.com:443/api</button></div>
+  <div id="orgOut"></div>
+</div>
+<div class="callout warn" data-lv="2"><div class="ct">同一オリジンポリシーが止めるのは「読み取り」 <span class="badge und">★★</span></div><p>別オリジンへのリクエストの<strong>送信</strong>（フォームの送信、画像の読み込みなど）は止めない。止めるのは、その<strong>応答を JavaScript で読むこと</strong>。だから、別サイトから勝手にフォームを送らせる CSRF（第14章）は、同一オリジンポリシーだけでは防げない。</p></div>
+<div class="callout note" data-lv="2"><div class="ct">「オリジン」と「サイト」は違う <span class="badge und">★★</span></div><p>Cookie の SameSite 属性がいう<strong>「サイト」は、オリジンより広い</strong>。サイトは「スキーム＋登録できるドメイン（example.com など）」で決まり、<strong>サブドメインの違いは同じサイト</strong>として扱う。</p>
+<div class="tw"><table>
+  <tr><th>比べる2つ</th><th>オリジン</th><th>サイト</th></tr>
+  <tr><td class="mono">https://www.example.com と https://blog.example.com</td><td>別</td><td><strong>同じ</strong></td></tr>
+  <tr><td class="mono">https://www.example.com と https://evil.example.net</td><td>別</td><td>別</td></tr>
+  <tr><td class="mono">https://www.example.com と http://www.example.com</td><td>別</td><td>別</td></tr>
+</table></div>
+<p>そのため、<strong>同じサイトの別のサブドメインが乗っ取られると、SameSite では防げない</strong>。サブドメインの管理（第03章のサブドメインの乗っ取り）が Cookie の安全にも関わる。</p></div>
+
+<section data-lv="2">
+<h3>CORS <span class="badge und">★★ 理解</span></h3>
+<p>フロントエンドとAPI のドメインが違うときなど、別オリジンのデータを正当に読みたい場面もある。そこで、<strong>サーバが「このオリジンからなら読んでよい」と応答ヘッダで宣言</strong>し、ブラウザがそれを確認して読み取りを許す。これが <strong>CORS（Cross-Origin Resource Sharing）</strong>である。</p>
+<div class="ix seqx" data-seq="cors"><div class="ixh">プリフライトの流れ。「許可されないとき」のタブで、誰が止めるかを確かめる</div></div>
+<div class="callout warn"><div class="ct">CORS の誤解</div><ul>
+  <li>CORS は<strong>同一オリジンポリシーを緩める</strong>仕組み。サーバへの攻撃を防ぐ仕組みではない</li>
+  <li><code>Access-Control-Allow-Origin: *</code>（誰でも可）を安易に設定すると、どのサイトの JavaScript からもデータを読める。<strong>Cookie 付きのリクエストには * は使えず</strong>、許可するオリジンを明示する必要がある</li>
+  <li>リクエストの <code>Origin</code> ヘッダの値をそのまま許可として返す実装は、実質「誰でも可」になる</li>
+</ul></div>
+</section>
+
+<div class="quiz mini" data-ans="エ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div><code>https://www.example.com/</code> と同一オリジンなのはどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>http://www.example.com/</button><button class="opt" data-k="イ"><b>イ</b>https://example.com/</button><button class="opt" data-k="ウ"><b>ウ</b>https://www.example.com:8443/</button><button class="opt" data-k="エ"><b>エ</b>https://www.example.com/login</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>スキーム・ホスト・ポートがすべて同じなのはエだけ。パス（/login）はオリジンに含まれない。アはスキーム、イはホスト、ウはポートが違う。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8"><span class="no">8</span>セキュリティヘッダ</h2>
+<h3>HSTS <span class="badge must">★★★ 暗記</span></h3>
+<p>多くのサイトは、HTTP でアクセスされると HTTPS にリダイレクトする。しかし<strong>最初の HTTP の通信は暗号化されていない</strong>ので、中間者がそこに割り込み、利用者を HTTP のままにしておく攻撃（<strong>SSL ストリップ</strong>）ができる。</p>
+<p><strong>HSTS（HTTP Strict Transport Security）</strong>は、サーバが <code>Strict-Transport-Security</code> ヘッダで「今後は HTTPS だけで接続して」とブラウザに覚えさせる仕組み。以後、ブラウザは HTTP で開こうとしても<strong>自分で HTTPS に切り替える</strong>。</p>
+<div class="ix seqx" data-seq="hsts"><div class="ixh">「HSTS なし」と「HSTS あり」をタブで比べる</div></div>
+<pre><code>Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</code></pre>
+<p class="small"><code>max-age</code>＝覚えておく秒数（この例は1年）、<code>includeSubDomains</code>＝サブドメインにも適用、<code>preload</code>＝ブラウザに最初から組み込まれた一覧（HSTS プリロード）への登録を希望する。<strong>HSTS は HTTPS の応答で受け取ったときだけ有効</strong>で、HTTP の応答に付けても無視される。</p>
+
+<h3>そのほかのセキュリティヘッダ <span class="badge und">★★ 理解</span></h3>
+<div class="tw"><table>
+  <tr><th>ヘッダ・属性</th><th>効果</th></tr>
+  <tr><td class="mono">Content-Security-Policy（CSP）</td><td>スクリプトなどを読み込んでよい出どころを制限する。<strong>XSS が起きても、攻撃者のスクリプトを実行させにくくする</strong>（被害の軽減）</td></tr>
+  <tr><td class="mono">X-Frame-Options<br>CSP の frame-ancestors</td><td>自分のページを他サイトの iframe に埋め込ませない。<strong>クリックジャッキング</strong>（透明な iframe の上で操作させる攻撃）を防ぐ</td></tr>
+  <tr><td class="mono">X-Content-Type-Options: nosniff</td><td>Content-Type を無視してブラウザが中身を推測する（MIME スニッフィング）のをやめさせる</td></tr>
+  <tr><td class="mono">Referrer-Policy</td><td>移動先に送る Referer の情報を制限する</td></tr>
+  <tr><td class="mono">integrity 属性（SRI）</td><td><code>&lt;script src="CDN の URL" integrity="sha384-..."&gt;</code> のようにハッシュ値を書き、<strong>CDN 上のファイルが改ざんされていたら実行しない</strong></td></tr>
+</table></div>
+<div class="ix drill" id="hdDrill">
+  <div class="ixh">セキュリティヘッダのドリル</div>
+  <div class="tabs" id="hdMode"></div>
+  <div class="dq" id="hdQ"></div>
+  <div class="dopts" id="hdOpts"></div>
+  <div class="dres" id="hdRes"></div>
+  <div class="weak" id="hdWeak"></div>
+  <div class="ctl"><button class="btn pri" id="hdNext">次の問題 ▶</button><span class="counter" id="hdScore"></span></div>
+</div>
+
+<h3>脅威から引く：どの仕組みが効くか <span class="badge must">★★★ 暗記</span></h3>
+<p>この章の仕組みは「どの脅威に効くか」で整理しておくと、科目B の選択肢を一気に絞れる。<strong>脅威を選ぶ前に、効く仕組みを自分で言ってから</strong>カードを見よう。</p>
+<div class="ix tm" id="dm">
+  <div class="ixh">脅威を選ぶと、効く仕組み（○）・一部だけ効く仕組み（△）・効かない仕組み（×）が出る</div>
+  <div class="tabs" id="dmTabs"></div>
+  <div class="tcards" id="dmCards"></div>
+</div>
+
+<div class="quiz mini" data-ans="イ">
+  <div class="qh"><span class="qn">ここまでの確認</span><div>HSTS が直接の対策になる攻撃はどれか。</div></div>
+  <div class="qopts"><button class="opt" data-k="ア"><b>ア</b>SQL インジェクション</button><button class="opt" data-k="イ"><b>イ</b>SSL ストリップ（HTTP に引きずり下ろす中間者攻撃）</button><button class="opt" data-k="ウ"><b>ウ</b>DNS キャッシュポイズニング</button><button class="opt" data-k="エ"><b>エ</b>クリックジャッキング</button></div>
+  <div class="qres" hidden></div><div class="qexp" hidden><p>HSTS はブラウザに HTTPS だけを使わせるので、HTTP の通信に割り込む SSL ストリップの隙をなくす。クリックジャッキングは X-Frame-Options や frame-ancestors。</p></div>
+</div>
+
+<!-- ============================================================ -->
+<section data-lv="1">
+<h2 id="s9"><span class="no">9</span>REST と GraphQL <span class="badge ref">★ 参考</span></h2>
+<div class="grid2">
+  <div class="mini"><div class="mh">REST</div><p>URL でリソースを表し、HTTP のメソッド（GET・POST・PUT・DELETE）で操作する API の設計スタイル</p></div>
+  <div class="mini"><div class="mh">GraphQL</div><p>1つのエンドポイントに「欲しいデータの形」を問い合わせ言語で送る API の方式。深い入れ子の問い合わせでサーバに負荷をかけられることがあり、問い合わせの深さや量の制限が必要</p></div>
+</div>
+<p class="small">どちらも、<strong>リクエストごとに「この利用者はこのデータにアクセスしてよいか」を確認する（認可）</strong>ことが最も重要。API 特有の脆弱性は OWASP API Security Top 10 にまとめられている（第14章）。</p>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="trap">ひっかけ注意カード</h2>
+<p>答えを開く前に、自分で言ってみる。</p>
+<div class="flips">
+  <details class="flip"><summary>HttpOnly を付ければ XSS は防げる？</summary><div class="fb">防げない。防げるのは「JavaScript で Cookie を読まれること」だけ。XSS 自体の対策はエスケープ処理（第14章）。</div></details>
+  <details class="flip"><summary>Secure 属性は Cookie を暗号化する？</summary><div class="fb">しない。HTTPS のときだけ送る、という送信条件の指定。暗号化するのは TLS。</div></details>
+  <details class="flip"><summary>401 と 403 の違いは？</summary><div class="fb">401＝認証が必要（誰か分からない）。403＝誰かは分かったが権限がない。<br><span class="mem">401 は認証、403 は認可</span></div></details>
+  <details class="flip"><summary>https://example.com と https://www.example.com は同一オリジン？</summary><div class="fb">違う。ホスト名が違えば別オリジン。サブドメインも別扱い。</div></details>
+  <details class="flip"><summary>CORS を設定するとサーバが攻撃から守られる？</summary><div class="fb">いいえ。CORS は同一オリジンポリシーを「緩める」仕組み。設定を誤ると、むしろ他サイトからデータを読まれる。</div></details>
+  <details class="flip"><summary>HTTP→HTTPS へのリダイレクトがあれば HSTS は不要？</summary><div class="fb">不要ではない。最初の HTTP の通信に割り込まれる（SSL ストリップ）。HSTS で最初から HTTPS を使わせる。</div></details>
+  <details class="flip"><summary>HTTPS の通信なら、プロキシのログに URL のパスが残る？</summary><div class="fb">残らない（TLS インスペクションをしない限り）。CONNECT の宛先ホスト名とポートまで。</div></details>
+  <details class="flip"><summary>フォワードとリバース、社内の利用者が外に出るときに通るのは？</summary><div class="fb">フォワードプロキシ。リバースプロキシは公開サーバの前に置き、外からの接続を受ける。</div></details>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="kb">科目Bではこう問われる</h2>
+<div class="grid3">
+  <div class="mini"><div class="mh">よくある事例設定</div><ul class="small">
+    <li>Web アプリの脆弱性診断の報告書（Cookie の属性の不備、HSTS の未設定など）</li>
+    <li>プロキシのアクセスログ（日時・送信元・メソッド・宛先・ステータス）から不審な通信を探す</li>
+    <li>フロントエンドと API の分離に伴う CORS の設定見直し</li></ul></div>
+  <div class="mini"><div class="mh">根拠になりやすい記述</div><ul class="small">
+    <li>Set-Cookie の行に<strong>どの属性が付いていて、どれが欠けているか</strong></li>
+    <li>ログの<strong>時刻・間隔・宛先</strong>。深夜に一定間隔で同じ宛先へ、はマルウェアの C2 通信の典型</li>
+    <li>「HTTP でもアクセスできる」「リダイレクトしている」という記述（HSTS の要否）</li></ul></div>
+  <div class="mini"><div class="mh">選択肢の絞り方</div><ul class="small">
+    <li>属性と防ぐ脅威の対応（Secure＝盗聴、HttpOnly＝XSS での窃取、SameSite＝CSRF）が合っているか</li>
+    <li>HTTPS の通信について「プロキシで URL や中身が分かる」とする選択肢は、TLS インスペクションの記述がなければ誤り</li></ul></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="quiz">確認問題</h2>
+<p class="small muted">選択肢を選ぶとすぐに採点され、解説が開く。記述問題は、自分の答えを書くまで解答例が開かない。</p>
+
+<div class="quiz" data-ans="イ">
+  <div class="qh"><span class="qn">問1</span><div>Cookie に HttpOnly 属性を指定したときの効果として、適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>HTTPS の通信のときだけ Cookie が送信される</button>
+    <button class="opt" data-k="イ"><b>イ</b>ブラウザ上の JavaScript から Cookie を読み取れなくなる</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>別のサイトから送られるリクエストには Cookie が付かなくなる</button>
+    <button class="opt" data-k="エ"><b>エ</b>Cookie の値が暗号化されて保存される</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>HttpOnly は document.cookie などの JavaScript からのアクセスを禁止する。XSS でスクリプトを実行されても、セッション ID を読み出して外部に送られることを防げる。</p>
+    <ul><li>ア: Secure 属性</li><li>ウ: SameSite 属性（Strict / Lax）</li><li>エ: そういう属性はない。Cookie の値の暗号化はアプリ側の仕事</li></ul>
+    <p>3つの属性は「<strong>Secure＝どの通信で送るか、HttpOnly＝誰が読めるか、SameSite＝どこから来たリクエストで送るか</strong>」と、守る観点が違う。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="ウ">
+  <div class="qh"><span class="qn">問2</span><div>同一オリジンポリシーにおけるオリジンの構成要素の組み合わせとして、正しいものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>ホスト名とパス</button>
+    <button class="opt" data-k="イ"><b>イ</b>IP アドレスとポート番号</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>スキームとホスト名とポート番号</button>
+    <button class="opt" data-k="エ"><b>エ</b>ドメイン名と Cookie</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>オリジン＝スキーム（http / https）＋ホスト名＋ポート番号。3つのうち1つでも違えば別オリジン。パスは含まれない。</p>
+    <p>http と https が別オリジンになるのは、暗号化されていない http のページから https のページのデータを読めてしまうと、盗聴や改ざんに弱いページを足がかりにされるから。</p>
+  </div>
+</div>
+
+<div class="quiz write">
+  <div class="qh"><span class="qn">問3</span><div>C 社の会員サイトは、<code>http://</code> でアクセスされると <code>https://</code> にリダイレクトしている。診断を担当した支援士は、これに加えて HSTS の設定を推奨した。リダイレクトだけでは不十分な理由と、HSTS によって何が改善されるかを 70 字程度で述べよ。</div></div>
+  <textarea placeholder="ここに自分の答えを書く（10字以上書くと解答例を開ける）"></textarea>
+  <div class="ctl"><button class="btn pri reveal" disabled>解答例と見比べる</button><span class="whint">まず自分で書く</span></div>
+  <div class="qexp" hidden>
+    <div class="ansbox">解答例: 最初の HTTP 通信は暗号化されず、中間者が割り込んで HTTP のまま中継できる。HSTS によりブラウザが最初から HTTPS で接続するので、その隙がなくなる。（約70字）</div>
+    <p><strong>自己採点</strong>（自分の答えに入っていたものにチェック）</p>
+    <ul class="rubric">
+      <li><label><input type="checkbox"><span>リダイレクトの前の<strong>最初の HTTP 通信</strong>が暗号化されていない（狙われる）</span></label></li>
+      <li><label><input type="checkbox"><span>中間者がそこに割り込み、利用者を HTTP のままにできる（SSL ストリップ）</span></label></li>
+      <li><label><input type="checkbox"><span>HSTS では<strong>ブラウザが自分で HTTPS に切り替えて</strong>接続する</span></label></li>
+    </ul>
+    <p class="rbres"></p>
+    <p>考え方: リダイレクトは「サーバが HTTP の応答で HTTPS を案内する」仕組みなので、その HTTP の応答自体を攻撃者が書き換えられる。HSTS はブラウザの側に「このサイトは HTTPS 専用」と覚えさせるので、HTTP の通信がそもそも発生しない。補足として、一度も訪れていないサイトの最初の1回は HSTS プリロードで補う、まで書ければなおよい。</p>
+  </div>
+</div>
+
+<div class="quiz" data-ans="エ">
+  <div class="qh"><span class="qn">問4</span><div>リバースプロキシの説明として、適切なものはどれか。</div></div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>社内の PC がインターネット上の Web サイトにアクセスするときに経由し、URL フィルタリングを行う</button>
+    <button class="opt" data-k="イ"><b>イ</b>ドメイン名から IP アドレスを調べ、結果をキャッシュする</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>社内の PC に IP アドレスを自動で割り当てる</button>
+    <button class="opt" data-k="エ"><b>エ</b>インターネットからのリクエストを受け付けて内部の Web サーバに転送し、TLS の終端や負荷分散を行う</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <p>リバースプロキシは公開サーバの前に置く「サーバ側の代理」。</p>
+    <ul><li>ア: フォワードプロキシ（利用者側の代理）</li><li>イ: キャッシュ DNS サーバ（第03章）</li><li>ウ: DHCP サーバ（第02章）</li></ul>
+  </div>
+</div>
+
+<div class="quiz" data-ans="ア">
+  <div class="qh"><span class="qn">問5</span><div><span class="badge und" style="margin-right:4px">科目B風</span>D 社では、社内の PC はすべてフォワードプロキシを経由してインターネットに接続する。TLS インスペクションは行っていない。次はプロキシのアクセスログの抜粋である。</div></div>
+  <div class="tw logtbl"><table>
+    <tr><th>時刻</th><th>送信元</th><th>メソッド</th><th>宛先</th><th>結果</th></tr>
+    <tr><td>10:02:11</td><td>192.168.10.21</td><td>GET</td><td>http://news.example.jp/today</td><td>200</td></tr>
+    <tr><td>10:05:40</td><td>192.168.10.35</td><td>CONNECT</td><td>www.example.com:443</td><td>200</td></tr>
+    <tr><td>02:00:03</td><td>192.168.10.48</td><td>CONNECT</td><td>203.0.113.99:443</td><td>200</td></tr>
+    <tr><td>02:01:03</td><td>192.168.10.48</td><td>CONNECT</td><td>203.0.113.99:443</td><td>200</td></tr>
+    <tr><td>02:02:03</td><td>192.168.10.48</td><td>CONNECT</td><td>203.0.113.99:443</td><td>200</td></tr>
+    <tr><td colspan="5" class="muted">（以降、02:59:03 まで同様の記録が1分ごとに続く）</td></tr>
+  </table></div>
+  <div>このログから読み取れることとして、最も適切なものはどれか。なお、D 社の業務時間は 9 時〜18 時である。</div>
+  <div class="qopts">
+    <button class="opt" data-k="ア"><b>ア</b>192.168.10.48 が業務時間外に同じ IP アドレスへ1分間隔で接続しており、マルウェアが外部の指令サーバと通信している可能性がある</button>
+    <button class="opt" data-k="イ"><b>イ</b>CONNECT の結果が 200 なので、プロキシの利用者認証に失敗している</button>
+    <button class="opt" data-k="ウ"><b>ウ</b>HTTPS の通信なので、プロキシのログからは宛先のホスト名も IP アドレスも分からない</button>
+    <button class="opt" data-k="エ"><b>エ</b>10:02:11 の GET の通信は暗号化されているので、取得したページの URL は分からない</button>
+  </div>
+  <div class="qres" hidden></div>
+  <div class="qexp" hidden>
+    <ol>
+      <li><strong>不自然な点を探す</strong>: 192.168.10.48 だけが、業務時間外（02 時台）に、ドメイン名ではなく<strong>IP アドレスを直接</strong>宛先にして、<strong>きっちり1分ごと</strong>に接続している。人の操作ではありえない規則正しさ</li>
+      <li><strong>意味を考える</strong>: マルウェアが外部の指令サーバ（C2 サーバ）に定期的に「指令はあるか」と問い合わせる通信（ビーコン）の典型的な特徴</li>
+    </ol>
+    <ul>
+      <li>イ: 200 は成功。プロキシの認証が必要なら 407 が返る</li>
+      <li>ウ: CONNECT のログには宛先のホスト名（または IP アドレス）とポートが残る。分からないのは URL のパスや中身</li>
+      <li>エ: http:// の GET は暗号化されていないので、URL はそのままログに残る</li>
+    </ul>
+    <p>補足: このあとの対応は、該当 PC のネットワークからの切り離し、プロキシでの宛先の遮断、他の PC で同じ宛先への通信がないかの確認など（第18章）。</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sheet">この章の1枚まとめ</h2>
+<p class="small muted">復習はまずここから。見ないで言えるか試してから、それぞれの枠を読む。</p>
+<div class="sheet">
+  <div class="sc"><h5>HTTP の基本</h5><p>リクエスト（メソッド・パス）とレスポンス（ステータス）。<strong>ステートレス</strong>なので Cookie のセッション ID で利用者を見分ける</p><p>GET に秘密を入れない（ログ・Referer に残る）</p></div>
+  <div class="sc"><h5>ステータスコード</h5><p class="mono">200 成功 ／ 301・302 移転 ／ 304 変更なし<br>401 認証が必要 ／ 403 権限なし ／ 404 なし<br>407 プロキシ認証 ／ 429 多すぎ<br>500 サーバ内部 ／ 502 中継先不正 ／ 503 一時停止</p></div>
+  <div class="sc"><h5>Cookie の属性</h5><p><strong>Secure</strong>＝HTTPS のときだけ（盗聴）<br><strong>HttpOnly</strong>＝JS から読めない（XSS での窃取）<br><strong>SameSite</strong>＝別サイトからのリクエストで送るか（CSRF）。Strict／Lax／None（None は Secure 必須）<br>Domain は指定しないほうが狭い</p></div>
+  <div class="sc"><h5>セッションの攻撃</h5><p>ハイジャック（ID を盗む）、固定化（ID を使わせる → <strong>ログイン時に再発行</strong>）、推測（安全な乱数で長く）</p></div>
+  <div class="sc"><h5>プロキシ</h5><p><strong>フォワード</strong>＝社内側の代理（URL フィルタ・ログ・認証）<br><strong>リバース</strong>＝サーバ側の代理（TLS 終端・負荷分散・WAF）<br>HTTPS は CONNECT で中継し、ログはホスト名とポートまで</p></div>
+  <div class="sc"><h5>同一オリジンポリシーと CORS</h5><p>オリジン＝<strong>スキーム＋ホスト＋ポート</strong>。別オリジンの応答を JS で読めない（送信は止めない）</p><p>CORS＝サーバが Access-Control-Allow-Origin で許可して緩める</p><p>SameSite の「サイト」はオリジンより広い（サブドメイン違いは同じサイト）</p></div>
+  <div class="sc wide"><h5>セキュリティヘッダ</h5><p><strong>HSTS</strong>＝以後 HTTPS だけ（SSL ストリップ対策。最初の1回はプリロード）／<strong>CSP</strong>＝読み込み元を制限（XSS の被害軽減）／<strong>X-Frame-Options・frame-ancestors</strong>＝埋め込み禁止（クリックジャッキング）／<strong>nosniff</strong>＝MIME スニッフィング禁止／<strong>SRI</strong>＝CDN の改ざん検知</p></div>
+</div>
+
+<h2 id="check">この章で覚えること</h2>
+<p class="small muted"><strong>使い方</strong>: 問いに頭の中で答える → 「答えを見る」で確かめる → 言えたらチェック。チェックはこの端末に保存される。</p>
+<div class="ck" data-lv="3">
+  <div class="ckh"><span class="badge must">★★★ 暗記</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="m1"><span>HTTP が「ステートレス」とは？ それをどう補う？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">前のリクエストを覚えていないこと。ログイン時にセッション ID を発行して Cookie に保存させ、以後のリクエストで毎回送らせて利用者を見分ける</div></details></li>
+    <li><label><input type="checkbox" data-id="m2"><span>200・301/302・401・403・404・500 の意味は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">200 成功、301 恒久的な移転・302 一時的な移転、401 認証が必要、403 権限がない（禁止）、404 見つからない、500 サーバ内部のエラー</div></details></li>
+    <li><label><input type="checkbox" data-id="m3"><span>Secure・HttpOnly・SameSite の効果と、それぞれ主に防ぐものは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">Secure＝HTTPS のときだけ送る（盗聴）。HttpOnly＝JavaScript から読めない（XSS による Cookie の窃取）。SameSite＝別のサイトからのリクエストで送るかを制御（CSRF）</div></details></li>
+    <li><label><input type="checkbox" data-id="m4"><span>SameSite の Strict・Lax・None の違いは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">Strict＝別サイトからのリクエストでは一切送らない。Lax＝別サイトからのリンクでの移動（GET）だけ送り、POST や埋め込みでは送らない。None＝常に送る（Secure 属性が必須）</div></details></li>
+    <li><label><input type="checkbox" data-id="m5"><span>セッション固定化攻撃の対策は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ログインに成功したときにセッション ID を新しく発行し直す（ログイン前の ID を使い続けない）</div></details></li>
+    <li><label><input type="checkbox" data-id="m6"><span>フォワードプロキシとリバースプロキシの違いと、それぞれの主な機能は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">フォワード＝社内の利用者側の代理。URL フィルタリング、アクセスログ、利用者認証、キャッシュ。リバース＝公開サーバ側の代理。外からの接続を受けて内部へ転送し、TLS の終端、負荷分散、WAF による検査</div></details></li>
+    <li><label><input type="checkbox" data-id="m7"><span>オリジンの構成要素と、同一オリジンポリシーが禁止することは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">スキーム＋ホスト＋ポート。あるオリジンのページの JavaScript が、別オリジンの応答（データ）を読み取ることを禁止する（リクエストの送信自体は止めない）</div></details></li>
+    <li><label><input type="checkbox" data-id="m8"><span>HSTS とは？ 何を防ぐ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">Strict-Transport-Security ヘッダで、ブラウザに以後 HTTPS だけで接続させる仕組み。最初の HTTP の通信に割り込む SSL ストリップを防ぐ。HTTPS の応答で受け取ったときだけ有効</div></details></li>
+    <li><label><input type="checkbox" data-id="m9"><span>CSP と X-Frame-Options は、それぞれ何に効く？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">CSP＝スクリプトなどの読み込み元を制限し、XSS の被害を抑える。X-Frame-Options（CSP の frame-ancestors）＝他サイトへの埋め込みを禁止し、クリックジャッキングを防ぐ</div></details></li>
+  </ul>
+</div>
+<div class="ck" data-lv="2">
+  <div class="ckh"><span class="badge und">★★ 理解</span><span class="small muted">説明できるか</span><span class="cnt"></span></div><div class="bar"><i></i></div>
+  <ul>
+    <li><label><input type="checkbox" data-id="u1"><span>「安全」と「べき等」の違いは？ POST はどちらでもないのはなぜ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">安全＝サーバの状態を変えない。べき等＝何回送っても1回と同じ結果。POST は作成などで状態を変え、2回送ると2件作られうるので、どちらでもない</div></details></li>
+    <li><label><input type="checkbox" data-id="u2"><span>GET のパラメータに秘密情報を入れてはいけない理由は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">URL に含まれるので、サーバやプロキシのログ、ブラウザの履歴、別サイトへの Referer に残って漏れるから</div></details></li>
+    <li><label><input type="checkbox" data-id="u3"><span>304・407・429・502・503 の意味は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">304 変更なし（キャッシュを使ってよい）、407 プロキシの認証が必要、429 リクエストが多すぎる（レート制限）、502 中継先のサーバから不正な応答、503 一時的に利用できない</div></details></li>
+    <li><label><input type="checkbox" data-id="u4"><span>User-Agent や Referer をサーバ側で信用してはいけないのはなぜ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ヘッダは送る側が自由に書けるので、攻撃者は好きな値を送れるから</div></details></li>
+    <li><label><input type="checkbox" data-id="u5"><span>Basic 認証を HTTP で使うと何が問題？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">ユーザ名とパスワードを Base64 で並べただけで暗号化ではないので、盗聴されると簡単に元に戻せる。必ず HTTPS と組み合わせる</div></details></li>
+    <li><label><input type="checkbox" data-id="u6"><span>Cookie の Domain 属性は、指定する・しないでどう違う？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">指定するとそのドメインのサブドメインにも送る。指定しなければ発行したホストだけに送る（このほうが範囲が狭く安全）</div></details></li>
+    <li><label><input type="checkbox" data-id="u7"><span>HTTPS の通信は、フォワードプロキシからどこまで見える？ 中身まで見るには？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">CONNECT で通り道を作るだけなので、宛先のホスト名（または IP アドレス）とポートまで。中身まで検査するには TLS インスペクション（社内 PC にプロキシの証明書を信頼させる）が必要</div></details></li>
+    <li><label><input type="checkbox" data-id="u8"><span>同一オリジンポリシーがあっても CSRF が成立するのはなぜ？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">同一オリジンポリシーが止めるのは別オリジンの応答の読み取りで、リクエストの送信（フォームの送信など）は止めないから</div></details></li>
+    <li><label><input type="checkbox" data-id="u9"><span>CORS とは何か。よくある誤った設定は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">サーバが Access-Control-Allow-Origin で許可したオリジンにだけ、別オリジンからの読み取りを許す仕組み（同一オリジンポリシーを緩める）。* を安易に使う、Origin ヘッダの値をそのまま許可として返す、など</div></details></li>
+    <li><label><input type="checkbox" data-id="u10"><span>HSTS の弱点と、それを補う仕組みは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">一度も訪れたことがないサイトへの最初の1回はまだ HSTS を知らないので守れない。ブラウザに最初から組み込まれた一覧（HSTS プリロード）で補う</div></details></li>
+    <li><label><input type="checkbox" data-id="u11"><span>SRI とは？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">script や link の integrity 属性にファイルのハッシュ値を書き、CDN などから読み込んだファイルが改ざんされていたら実行しない仕組み</div></details></li>
+    <li><label><input type="checkbox" data-id="u13"><span>「オリジン」と「サイト」の違いは？ www.example.com と blog.example.com はそれぞれどうなる？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">オリジン＝スキーム＋ホスト＋ポート。サイト＝スキーム＋登録できるドメイン（サブドメインの違いは同じサイト）。www と blog は別オリジンだが同じサイトなので、SameSite ではサブドメインからのリクエストを防げない</div></details></li>
+    <li><label><input type="checkbox" data-id="u12"><span>HTTP/2 と HTTP/3 の特徴は？</span></label><details class="ka"><summary>答えを見る</summary><div class="kb">HTTP/2＝バイナリ形式で、1つの接続で複数のやり取りを同時に行える（ブラウザでは実質 HTTPS のみ）。HTTP/3＝QUIC（UDP）の上で動く</div></details></li>
+  </ul>
+</div>
+<div class="card" data-lv="1">
+  <div style="font-weight:800;margin-bottom:4px"><span class="badge ref">★ 参考</span> 覚えなくてよいもの</div>
+  <p class="small">Cookie の Expires / Max-Age／エラー画面の情報露出の詳細／REST と GraphQL／Path 属性の詳細／SameSite を指定しないときのブラウザごとの違い</p>
+</div>
+
+<h2 id="ref">一次情報・参考</h2>
+<ul class="small">
+  <li>RFC 9110: HTTP Semantics（メソッド・ステータスコード・ヘッダの定義）— <a href="https://www.rfc-editor.org/rfc/rfc9110">rfc-editor.org/rfc/rfc9110</a></li>
+  <li>RFC 6265: HTTP State Management Mechanism（Cookie）— <a href="https://www.rfc-editor.org/rfc/rfc6265">rfc-editor.org/rfc/rfc6265</a></li>
+  <li>RFC 6797: HTTP Strict Transport Security (HSTS) — <a href="https://www.rfc-editor.org/rfc/rfc6797">rfc-editor.org/rfc/rfc6797</a></li>
+  <li>RFC 6454: The Web Origin Concept（オリジンの定義）— <a href="https://www.rfc-editor.org/rfc/rfc6454">rfc-editor.org/rfc/rfc6454</a></li>
+  <li>WHATWG Fetch Standard（CORS の仕様）— <a href="https://fetch.spec.whatwg.org/">fetch.spec.whatwg.org</a></li>
+  <li>W3C Content Security Policy Level 3 — <a href="https://www.w3.org/TR/CSP3/">w3.org/TR/CSP3/</a></li>
+  <li>IPA「安全なウェブサイトの作り方」— <a href="https://www.ipa.go.jp/security/vuln/websecurity/about.html">ipa.go.jp/security/vuln/websecurity/about.html</a></li>
+  <li>この章の範囲: A-2 中分類16・26、B 2-5・3-5（security/00_シラバス対応表.md）</li>
+</ul>
+
+<nav class="navfoot">
+  <a href="03_DNS.html">← 03. DNS</a>
+  <span class="muted">次: 05. 電子メールの仕組みとメールセキュリティ（作成予定）</span>
+</nav>
+</main>
+
+<script>
+(function(){
+'use strict';
+var KEY='sc-ch04';
+function sget(k,d){try{var v=window.localStorage.getItem(KEY+':'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
+function sset(k,v){try{window.localStorage.setItem(KEY+':'+k,JSON.stringify(v));}catch(e){}}
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- theme / filter / toc / progress ---------- */
+var root=document.documentElement;
+var savedTheme=sget('theme',null);if(savedTheme)root.setAttribute('data-theme',savedTheme);
+$('#themeBtn').addEventListener('click',function(){var cur=root.getAttribute('data-theme');if(!cur){cur=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}var next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);sset('theme',next);});
+function setFilter(v){document.body.setAttribute('data-filter',v);$$('.fbtn').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-f')===v?'true':'false');});sset('filter',v);}
+$$('.fbtn').forEach(function(b){b.addEventListener('click',function(){setFilter(b.getAttribute('data-f'));});});
+setFilter(sget('filter','1'));
+var tocBtn=$('#tocBtn'),tocPanel=$('#tocPanel');
+function headingText(h){var c=h.cloneNode(true);$$('.badge,.no',c).forEach(function(x){x.remove();});return c.textContent.trim();}
+function buildToc(){tocPanel.innerHTML='';$$('main h2[id]').forEach(function(h){var f=+document.body.getAttribute('data-filter')||1,p=h.closest('[data-lv]');if(p&&+p.getAttribute('data-lv')<f)return;var a=el('a',null,esc(headingText(h)));a.href='#'+h.id;a.addEventListener('click',function(e){e.preventDefault();tocPanel.hidden=true;tocBtn.setAttribute('aria-expanded','false');h.scrollIntoView({behavior:'smooth',block:'start'});});tocPanel.appendChild(a);});}
+tocBtn.addEventListener('click',function(){var open=tocPanel.hidden;if(open)buildToc();tocPanel.hidden=!open;tocBtn.setAttribute('aria-expanded',String(open));});
+var bar=$('#progress');function onScroll(){var d=document.documentElement;var top=d.scrollTop||document.body.scrollTop;var max=d.scrollHeight-d.clientHeight;bar.style.width=(max>0?Math.min(100,top/max*100):0)+'%';}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+/* ---------- study log ---------- */
+function ymd(dt){var m=dt.getMonth()+1,d=dt.getDate();return dt.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;}
+var TODAY=ymd(new Date());
+var LOG=sget('log',null);if(!LOG||!LOG.visits)LOG={visits:[],last:null,best:null};
+var PREV=null;
+if(LOG.visits.length&&LOG.visits[LOG.visits.length-1]===TODAY){PREV=LOG.visits.length>1?LOG.visits[LOG.visits.length-2]:null;}
+else{PREV=LOG.visits.length?LOG.visits[LOG.visits.length-1]:null;LOG.visits.push(TODAY);if(LOG.visits.length>60)LOG.visits.shift();sset('log',LOG);}
+function dayDiff(a,b){return Math.round((Date.parse(b+'T00:00:00')-Date.parse(a+'T00:00:00'))/86400000);}
+function renderLog(){
+  var box=$('#slog');if(!box)return;
+  var cbs=$$('.ck input[type=checkbox]'),n=cbs.filter(function(c){return c.checked;}).length;
+  var gap=PREV?dayDiff(PREV,TODAY):null;
+  var h='<span>学習した日: <b>'+LOG.visits.length+'日</b></span><span>前回: <b>'+(PREV?gap+'日前':'今日が初回')+'</b></span>'+
+    '<span>確認問題: <b>'+(LOG.last?LOG.last.s+' / '+LOG.last.t:'未挑戦')+'</b>'+(LOG.best?'（最高 '+LOG.best.s+' / '+LOG.best.t+'）':'')+'</span>'+
+    '<span>覚えることチェック: <b>'+n+' / '+cbs.length+'</b></span>';
+  var tip=!PREV?'復習の目安は「翌日 → 3日後 → 1週間後 → 2週間後」。間隔をあけて思い出すほど記憶に残る。':
+    (gap>=7?'前回から'+gap+'日。本文を読み返す前に、まず「1枚まとめ」と「覚えること」の問いに答えて、忘れている所を見つけよう。':'本文を読み返す前に、「覚えること」の問いとレコードのドリルで思い出してみよう。');
+  box.innerHTML=h+'<span class="tipline">'+esc(tip)+'</span>';
+}
+
+
+/* ---------- HTTP message anatomy ---------- */
+(function(){
+  var rq=$('#reqBox');if(!rq)return;var rs=$('#resBox'),exp=$('#anatExp');
+  var REQ=[
+    ['GET /users?page=2 HTTP/1.1','リクエスト行：メソッド（GET）、パス（/users）とクエリ（?page=2）、HTTP のバージョン。クエリは URL の一部なので、アクセスログや履歴に残る。'],
+    ['Host: api.example.com','接続先のホスト名。1つの IP アドレスで複数のサイトを動かす（バーチャルホスト）ために必要。'],
+    ['User-Agent: Mozilla/5.0 (…)','ブラウザやアプリの種類。送る側が自由に書けるので、これで利用者を判定・信用してはいけない。'],
+    ['Referer: https://app.example.com/dashboard','直前に見ていたページの URL。URL にトークンなどの秘密を入れていると、移動先のサイトに漏れる。'],
+    ['Cookie: session_id=8f3a9c…','保存していた Cookie。セッション ID は「ログイン済みの証明」なので、盗まれるとパスワードなしでなりすまされる（セッションハイジャック）。'],
+    ['Authorization: Bearer eyJhbGciOi…','認証情報（ここではアクセストークン）。Cookie と同様に、盗まれると本人として API を使われる（第10・11章）。'],
+    ['','空行。ここまでがヘッダで、この後にボディが続く（GET は通常ボディなし）。',true]
+  ];
+  var RES=[
+    ['HTTP/1.1 200 OK','ステータス行：バージョン、ステータスコード（200）、理由句（OK）。'],
+    ['Content-Type: application/json; charset=utf-8','ボディの形式と文字コード。正しく指定しないと、ブラウザが中身を推測して HTML として扱い、XSS の原因になることがある（nosniff。第8節）。'],
+    ['Set-Cookie: session_id=8f3a9c…; Secure; HttpOnly; SameSite=Lax; Path=/','Cookie の保存の指示。Secure・HttpOnly・SameSite の3つの属性が付いた、望ましい設定（第4節）。'],
+    ['Strict-Transport-Security: max-age=31536000; includeSubDomains','HSTS。1年間、このサイトとサブドメインには HTTPS だけで接続するようブラウザに覚えさせる（第8節）。'],
+    ["Content-Security-Policy: default-src 'self'",'CSP。原則として同じオリジンからだけスクリプトなどを読み込ませ、XSS の被害を抑える（第8節）。'],
+    ['Server: nginx/1.24.0','サーバソフトウェアの名前とバージョン。バージョンまで出すと、既知の脆弱性を探す攻撃者の偵察に使われるので、隠すのが望ましい。'],
+    ['','空行。この後にボディ（JSON）が続く。',true],
+    ['{"users":[{"id":1,"name":"…"}]}','ボディ。API の結果の JSON。']
+  ];
+  function build(box,L){L.forEach(function(r){var d=el('div','ln'+(r[2]?' blank':''),esc(r[0]||'（空行）'));d.addEventListener('click',function(){$$('.ln',document).forEach(function(x){x.classList.remove('sel');});d.classList.add('sel');exp.innerHTML=esc(r[1]);});box.appendChild(d);});}
+  build(rq,REQ);build(rs,RES);
+})();
+
+/* ---------- generic weighted drill ---------- */
+function initDrill(o){
+  var mode=sget(o.key+'Mode',o.modes[0].k),miss=sget(o.key+'Miss',{}),ok=0,total=0,cur=null,done=false;
+  var mbox=$(o.mode),q=$(o.q),opts=$(o.opts),res=$(o.res),sc=$(o.score),weak=$(o.weak);
+  function weighted(c){var tot=0,ws=c.map(function(x){var w=1+3*(miss[x.id]||0);tot+=w;return w;});var r=Math.random()*tot;for(var i=0;i<c.length;i++){r-=ws[i];if(r<0)return c[i];}return c[c.length-1];}
+  function renderWeak(){var ks=Object.keys(miss).filter(function(k){return miss[k]>0;}).sort(function(a,b){return miss[b]-miss[a];}).slice(0,6);weak.textContent=ks.length?'苦手（多めに出題中）: '+ks.join('、'):'間違えたものは、正解するまで多めに出題される。';}
+  function tabs(){mbox.innerHTML='';o.modes.forEach(function(m){var b=el('button',null,esc(m.name));b.setAttribute('aria-pressed',m.k===mode?'true':'false');b.addEventListener('click',function(){mode=m.k;sset(o.key+'Mode',mode);tabs();ask();});mbox.appendChild(b);});}
+  function ask(){
+    var c=o.items;var pick=weighted(c);if(cur&&c.length>1){var g=0;while(pick===cur&&g++<10)pick=weighted(c);}
+    cur=pick;done=false;
+    var others=shuffle(c.filter(function(x){return x!==pick&&x.a!==pick.a;})).slice(0,3),choices=shuffle([pick].concat(others));
+    var m=o.modes.filter(function(x){return x.k===mode;})[0];
+    q.innerHTML=m.q(pick);opts.innerHTML='';res.textContent='';res.className='dres';
+    choices.forEach(function(ch){
+      var b=el('button','opt',esc(m.opt(ch)));
+      b.addEventListener('click',function(){
+        if(done)return;done=true;total++;var right=ch===pick;if(right)ok++;
+        if(right){if(miss[pick.id]){miss[pick.id]--;if(!miss[pick.id])delete miss[pick.id];}}else{miss[pick.id]=Math.min(5,(miss[pick.id]||0)+1);}
+        sset(o.key+'Miss',miss);renderWeak();
+        b.classList.add(right?'ok':'ng');$$('.opt',opts).forEach(function(x,i){x.disabled=true;if(choices[i]===pick)x.classList.add('ok');});
+        res.textContent=(right?'正解：':'不正解：')+pick.a+' ＝ '+pick.u;res.className='dres '+(right?'ok':'ng');sc.textContent='正解 '+ok+' / '+total;
+      });
+      opts.appendChild(b);
+    });
+  }
+  $(o.next).addEventListener('click',ask);tabs();ask();sc.textContent='正解 0 / 0';renderWeak();
+}
+
+initDrill({key:'st',mode:'#stMode',q:'#stQ',opts:'#stOpts',res:'#stRes',score:'#stScore',weak:'#stWeak',next:'#stNext',
+  items:[{id:'200',a:'200',u:'成功（OK）'},{id:'301',a:'301',u:'恒久的な移転（別の URL へ）'},{id:'302',a:'302',u:'一時的な移転'},{id:'304',a:'304',u:'変更なし（キャッシュを使ってよい）'},{id:'400',a:'400',u:'リクエストの形式が不正'},{id:'401',a:'401',u:'認証が必要（まだ誰か分からない）'},{id:'403',a:'403',u:'アクセス禁止（権限がない）'},{id:'404',a:'404',u:'見つからない'},{id:'407',a:'407',u:'プロキシの認証が必要'},{id:'429',a:'429',u:'リクエストが多すぎる（レート制限）'},{id:'500',a:'500',u:'サーバ内部のエラー'},{id:'502',a:'502',u:'中継先のサーバから不正な応答'},{id:'503',a:'503',u:'一時的に利用できない（過負荷・メンテナンス）'}],
+  modes:[{k:'c2u',name:'コード → 意味',q:function(p){return 'このステータスコードの意味は？<span class="big">'+esc(p.a)+'</span>';},opt:function(c){return c.u;}},
+         {k:'u2c',name:'意味 → コード',q:function(p){return 'この意味のステータスコードは？<span class="big txt">'+esc(p.u)+'</span>';},opt:function(c){return c.a;}}]});
+initDrill({key:'hd',mode:'#hdMode',q:'#hdQ',opts:'#hdOpts',res:'#hdRes',score:'#hdScore',weak:'#hdWeak',next:'#hdNext',
+  items:[{id:'HSTS',a:'Strict-Transport-Security',u:'ブラウザに以後 HTTPS だけで接続させる（SSL ストリップ対策）'},{id:'CSP',a:'Content-Security-Policy',u:'スクリプトなどの読み込み元を制限し、XSS の被害を抑える'},{id:'XFO',a:'X-Frame-Options',u:'他サイトへの埋め込みを禁止し、クリックジャッキングを防ぐ'},{id:'XCTO',a:'X-Content-Type-Options',u:'Content-Type を無視した中身の推測（MIME スニッフィング）をやめさせる'},{id:'RP',a:'Referrer-Policy',u:'移動先に送る Referer の情報を制限する'},{id:'ACAO',a:'Access-Control-Allow-Origin',u:'別オリジンからの読み取りを許可する（CORS）'},{id:'HO',a:'HttpOnly 属性',u:'JavaScript から Cookie を読めなくする'},{id:'SRI',a:'integrity 属性（SRI）',u:'CDN から読み込むファイルの改ざんをハッシュ値で検知する'}],
+  modes:[{k:'h2u',name:'ヘッダ → 効果',q:function(p){return 'このヘッダ・属性の効果は？<span class="big txt">'+esc(p.a)+'</span>';},opt:function(c){return c.u;}},
+         {k:'u2h',name:'効果 → ヘッダ',q:function(p){return 'この効果を持つヘッダ・属性は？<span class="big txt">'+esc(p.u)+'</span>';},opt:function(c){return c.a;}}]});
+
+/* ---------- cookie simulator ---------- */
+function cookieEval(o){
+  /* o: {secure,httpOnly,sameSite:'Strict'|'Lax'|'None'|'',domain:''|'example.com'} */
+  if(o.sameSite==='None'&&!o.secure){return {rejected:true};}
+  var R=[];
+  R.push({s:'http://www.example.com/ への暗号化されていないリクエスト',v:o.secure?'x':'o',w:o.secure?'Secure なので HTTPS のときだけ送る。盗聴されうる通信には載らない':'Secure がないので HTTP でも送られ、盗聴されるとセッション ID が漏れる'});
+  R.push({s:'ページの JavaScript（document.cookie）で読む',v:o.httpOnly?'x':'o',w:o.httpOnly?'HttpOnly なので読めない。XSS があっても Cookie は盗まれにくい':'HttpOnly がないので読める。XSS があると Cookie を外部に送られる'});
+  var nav,sub;
+  if(o.sameSite==='Strict'){nav=['x','Strict は別サイトからのリクエストでは一切送らない。リンクで来ると未ログインに見える'];sub=['x','Strict なので送らない'];}
+  else if(o.sameSite==='Lax'){nav=['o','Lax は別サイトからのリンクでの移動（GET）なら送る'];sub=['x','Lax はフォームの POST や埋め込みでは送らない。CSRF を防ぎやすい'];}
+  else if(o.sameSite==='None'){nav=['o','None は常に送る'];sub=['o','None は別サイトからの POST や埋め込みでも送る。CSRF の対策は別に必要'];}
+  else{nav=['o','指定なし。Chrome 系は Lax 扱いで送る。ほかのブラウザも送る'];sub=['p','指定なし。Chrome 系は Lax 扱いで原則として送らない（ただし Cookie の発行直後の短い時間だけ、POST での移動には送る例外がある）。送るブラウザもある。明示的に指定するのが望ましい'];}
+  R.push({s:'別のサイト（evil.example.net）のリンクから移動してきた（GET）',v:nav[0],w:nav[1]});
+  R.push({s:'別のサイトからフォームを POST された／別のサイトに埋め込まれて読み込まれた',v:sub[0],w:sub[1]});
+  R.push({s:'サブドメイン blog.example.com へのリクエスト',v:o.domain?'o':'x',w:o.domain?'Domain=example.com なので、サブドメインにも送る（範囲が広い）':'Domain を指定していないので、発行した www.example.com だけに送る'});
+  return {rejected:false,rows:R};
+}
+function cookieGoals(o){
+  var valid=!(o.sameSite==='None'&&!o.secure);
+  return [
+    {t:'① 盗聴でも XSS でも、セッション ID を盗まれにくくする',ok:valid&&o.secure&&o.httpOnly,y:'Secure（HTTP で送らない）と HttpOnly（JavaScript から読めない）の両方が付いている',n:'盗聴には Secure、XSS での読み取りには HttpOnly。両方必要'},
+    {t:'② 別サイトのリンクから来てもログイン状態は保ち、別サイトからの POST では送らない',ok:valid&&o.sameSite==='Lax',y:'SameSite=Lax。リンクでの移動（GET）では送り、POST や埋め込みでは送らない',n:o.sameSite==='Strict'?'Strict だと、別サイトのリンクから来たときもログアウト状態に見えてしまう':(o.sameSite==='None'?'None だと別サイトからの POST でも送ってしまう（CSRF に弱い）':'指定しないとブラウザによって挙動が違う。明示的に指定する')},
+    {t:'③ 送る範囲を www.example.com だけに絞る',ok:valid&&!o.domain,y:'Domain を指定していないので、発行したホストだけに送る',n:'Domain=example.com だとサブドメインすべてに送ってしまう。指定しないほうが狭い'}
+  ];
+}
+(function(){
+  var box=$('#cksim');if(!box)return;
+  var s=$('#ckSecure'),h=$('#ckHttpOnly'),ss=$('#ckSameSite'),dm=$('#ckDomain'),set=$('#ckSet'),out=$('#ckOut');
+  var MK={o:'○',x:'×',p:'△'},LB={o:'送る／読める',x:'送らない／読めない',p:'ブラウザによる'};
+  function render(){
+    var o={secure:s.checked,httpOnly:h.checked,sameSite:ss.value,domain:dm.value};
+    set.textContent='Set-Cookie: session_id=8f3a9c…'+(o.secure?'; Secure':'')+(o.httpOnly?'; HttpOnly':'')+(o.sameSite?'; SameSite='+o.sameSite:'')+(o.domain?'; Domain='+o.domain:'')+'; Path=/';
+    var r=cookieEval(o);
+    var G=cookieGoals(o);
+    $('#ckGoals').innerHTML=G.map(function(g){return '<div class="r '+(g.ok?'o':'x')+'"><span class="m">'+(g.ok?'○':'×')+'</span><span class="s">'+esc(g.t)+'</span><span class="w">'+esc(g.ok?g.y:g.n)+'</span></div>';}).join('')+
+      (G.every(function(g){return g.ok;})?'<div class="sbxscore done">お題クリア。これが会員サイトのセッション Cookie の基本形</div>':'');
+    if(r.rejected){out.innerHTML='<div class="ckwarn">SameSite=None には Secure が必須。この Cookie はブラウザに拒否され、そもそも保存されない。</div>';return;}
+    out.innerHTML='<div class="ckres">'+r.rows.map(function(x){return '<div class="r '+x.v+'"><span class="m">'+MK[x.v]+'</span><span class="s">'+esc(x.s)+'</span><span class="w">'+esc(LB[x.v])+'：'+esc(x.w)+'</span></div>';}).join('')+'</div>';
+  }
+  [s,h,ss,dm].forEach(function(x){x.addEventListener('change',render);});render();
+  window.__ck=cookieEval;
+})();
+
+/* ---------- defense map (threat -> mechanisms) ---------- */
+(function(){
+  var box=$('#dm');if(!box)return;var tabs=$('#dmTabs'),cards=$('#dmCards'),cur=0,MK={o:'○',x:'×',p:'△'};
+  var T=[
+    {t:'通信の盗聴でセッション ID を盗まれる',r:[['o','HTTPS（TLS）','通信全体を暗号化する'],['o','Secure 属性','暗号化されていない HTTP では Cookie を送らない'],['o','HSTS','HTTP の通信そのものを発生させない']]},
+    {t:'XSS でセッション ID を盗まれる',r:[['o','HttpOnly 属性','JavaScript から Cookie を読めない'],['p','CSP','攻撃者のスクリプトを実行させにくくして被害を抑える。根本対策は出力時のエスケープ（第14章）'],['x','Secure 属性','HTTPS でも JavaScript からは読めてしまう']]},
+    {t:'CSRF（別サイトから勝手に操作させられる）',r:[['o','SameSite 属性（Lax / Strict）','別サイトからの POST に Cookie を付けない'],['o','CSRF トークン','正規の画面からの送信かをサーバが確かめる（第14章）'],['x','同一オリジンポリシー','止めるのは応答の読み取りで、リクエストの送信は止めない']]},
+    {t:'クリックジャッキング（透明な iframe の上で操作させる）',r:[['o','X-Frame-Options / frame-ancestors','他サイトへの埋め込みそのものを禁止する'],['x','HttpOnly 属性','Cookie の読み取りとは関係ない'],['x','HSTS','HTTPS で埋め込まれても防げない']]},
+    {t:'HTTP に引きずり下ろされる（SSL ストリップ）',r:[['o','HSTS','ブラウザが自分で HTTPS に切り替え、HTTP の通信をなくす'],['p','HTTP→HTTPS のリダイレクト','最初の HTTP の通信に割り込まれるので不十分'],['p','Secure 属性','Cookie は HTTP で送られないが、ページ自体は盗聴・改ざんされる']]},
+    {t:'別サイトの JavaScript に、ログイン中の画面の中身を読まれる',r:[['o','同一オリジンポリシー','別オリジンの応答を JavaScript で読めない（ブラウザの標準の動き）'],['x','CORS の安易な設定','Access-Control-Allow-Origin を誰にでも許すと、逆に読まれてしまう'],['x','SameSite=None','別サイトからのリクエストにも Cookie を付けるので、読み取りを許せば被害が広がる']]},
+    {t:'CDN 上のスクリプトを改ざんされる',r:[['o','SRI（integrity 属性）','ハッシュ値が合わないファイルは実行しない'],['p','CSP','読み込み元は制限できるが、許可した CDN の中身の改ざんは見抜けない'],['x','HSTS','通信は守っても、CDN に置かれた時点での改ざんは防げない']]}
+  ];
+  function render(){
+    tabs.innerHTML='';T.forEach(function(x,i){var b=el('button',null,esc(x.t));b.setAttribute('aria-pressed',i===cur?'true':'false');b.addEventListener('click',function(){cur=i;render();});tabs.appendChild(b);});
+    cards.innerHTML='';T[cur].r.forEach(function(r){cards.appendChild(el('div','tcard '+r[0],'<div class="tt"><span>'+esc(r[1])+'</span><span class="mk">'+MK[r[0]]+'</span></div><p>'+esc(r[2])+'</p>'));});
+  }
+  render();
+})();
+
+/* ---------- origin checker ---------- */
+function parseOrigin(u){
+  var m=String(u).trim().match(/^(https?):\/\/([^\/:?#]+)(?::(\d+))?([\/?#].*)?$/i);if(!m)return null;
+  var sc=m[1].toLowerCase(),port=m[3]?+m[3]:(sc==='https'?443:80);
+  return {scheme:sc,host:m[2].toLowerCase(),port:port,explicit:!!m[3]};
+}
+(function(){
+  var inp=$('#orgIn');if(!inp)return;var out=$('#orgOut'),base=parseOrigin('https://shop.example.com/');
+  function render(){
+    var o=parseOrigin(inp.value);
+    if(!o){inp.classList.add('err');out.innerHTML='<p class="small" style="color:var(--ng)">「https://ホスト名/パス」の形で入力する。</p>';return;}
+    inp.classList.remove('err');
+    var rows=[['スキーム',base.scheme,o.scheme],['ホスト',base.host,o.host],['ポート',String(base.port),String(o.port)+(o.explicit?'':'（省略時の既定値）')]];
+    var same=base.scheme===o.scheme&&base.host===o.host&&base.port===o.port;
+    out.innerHTML='<div class="orgres"><span class="h"></span><span class="h">基準</span><span class="h">入力</span><span class="h"></span>'+rows.map(function(r,i){var eq=i===2?base.port===o.port:r[1]===r[2];return '<span class="h">'+r[0]+'</span><span class="v">'+esc(r[1])+'</span><span class="v">'+esc(r[2])+'</span><span class="m '+(eq?'o':'x')+'">'+(eq?'一致':'違う')+'</span>';}).join('')+'</div>'+
+      '<div class="verdict '+(same?'ok':'ng')+'">'+(same?'同一オリジン（JavaScript で応答を読める）':'別オリジン（CORS で許可されない限り、JavaScript で応答を読めない）')+'</div>'+
+      (same?'<p class="small muted">パスはオリジンに含まれない。https の 443 番は書いても書かなくても同じ。</p>':'');
+  }
+  inp.addEventListener('input',render);
+  $$('#org [data-org]').forEach(function(b){b.addEventListener('click',function(){inp.value=b.getAttribute('data-org');render();});});
+  render();window.__org=parseOrigin;
+})();
+
+/* ---------- sequence stepper ---------- */
+var SEQS={
+  proxy:{actors:['社内 PC','フォワード<br>プロキシ','Web<br>サーバ'],scen:[
+    {name:'HTTP の中継',steps:[
+      {f:0,t:1,l:'GET http://news.example.jp/today',d:'ブラウザはプロキシ宛てに、宛先の URL を丸ごと伝える'},
+      {note:'プロキシは URL フィルタで許可されているかを確かめ、ログに「誰が・いつ・どの URL へ」を記録する',ask:{q:'HTTP の通信で、フォワードプロキシにできることは？',o:['URL を見て許可・拒否し、記録する','Web サーバの秘密鍵で中身を復号する','PC の MAC アドレスを書き換える'],a:0}},
+      {f:1,t:2,l:'GET /today',d:'プロキシが代理で取りに行く。Web サーバから見た送信元はプロキシ'},
+      {f:2,t:1,l:'200 OK'},
+      {f:1,t:0,l:'200 OK',d:'結果を PC に返す'}]},
+    {name:'HTTPS の中継',steps:[
+      {f:0,t:1,l:'CONNECT www.example.com:443',d:'HTTPS のときは「この宛先につないで」とだけ頼む'},
+      {f:1,t:2,l:'TCP 接続',d:'プロキシが宛先と TCP の接続を作る'},
+      {f:1,t:0,l:'200 Connection established',d:'通り道（トンネル）ができた'},
+      {f:0,t:2,l:'TLS ハンドシェイク〜暗号化された HTTP',tag:'TLS',d:'PC と Web サーバが直接 TLS で話す。プロキシは暗号化されたデータを中継するだけ'},
+      {note:'プロキシのログに残るのは「宛先のホスト名とポート」まで。URL のパスや中身は残らない',ask:{q:'TLS インスペクションをしていないとき、HTTPS の通信についてプロキシのログに残るのは？',o:['宛先のホスト名とポート番号','URL のパスとフォームの中身','Web サーバの秘密鍵'],a:0}}]},
+    {name:'リバースプロキシ',actors:['利用者','リバース<br>プロキシ','内部の<br>Webサーバ'],steps:[
+      {f:0,t:1,l:'HTTPS リクエスト',tag:'TLS',d:'利用者は、リバースプロキシを本物のサーバだと思って接続する'},
+      {note:'リバースプロキシが TLS を終端（復号）し、WAF で検査し、振り分け先を決める',ask:{q:'リバースプロキシが行えることは？',o:['TLS の終端・負荷分散・WAF による検査','社内 PC の URL フィルタリング','利用者の PC のウイルス検査'],a:0}},
+      {f:1,t:2,l:'転送',d:'内部のサーバは外から直接見えない'},
+      {f:2,t:1,l:'レスポンス'},
+      {f:1,t:0,l:'HTTPS レスポンス',tag:'TLS'}]}
+  ]},
+  cors:{actors:['ブラウザ<br>（app.example.com のページ）','api.example.net'],scen:[
+    {name:'許可されるとき',steps:[
+      {note:'ページの JavaScript が、別オリジンの API に JSON を PUT しようとしている'},
+      {f:0,t:1,l:'プリフライト（OPTIONS）',d:'Origin: https://app.example.com、使いたいメソッド（PUT）とヘッダを伝え、「送ってよいか」を先に聞く'},
+      {f:1,t:0,l:'許可の応答',d:'Access-Control-Allow-Origin: https://app.example.com など',ask:{q:'サーバが「このオリジンからの読み取りを許可する」と示すヘッダは？',o:['Access-Control-Allow-Origin','Set-Cookie','Location'],a:0}},
+      {f:0,t:1,l:'本来のリクエスト（PUT）'},
+      {f:1,t:0,l:'レスポンス',d:'ブラウザは許可を確認できたので、JavaScript に結果を渡す'}]},
+    {name:'許可されないとき',bad:true,steps:[
+      {f:0,t:1,l:'プリフライト（OPTIONS）'},
+      {f:1,t:0,l:'許可のヘッダがない応答',bad:true},
+      {note:'ブラウザは本来のリクエストを送らず、JavaScript にエラーを返す（開発でよく見る CORS エラー）',bad:true,ask:{q:'許可がないとき、リクエストを止めるのは誰？',o:['ブラウザ','api.example.net のサーバ','ルータ'],a:0}},
+      {note:'注意：プリフライトが不要な単純なリクエスト（普通のフォーム送信など）は、許可がなくてもサーバに届く。止まるのは「JavaScript が結果を読むこと」だけ'}]}
+  ]},
+  hsts:{actors:['ブラウザ','攻撃者<br>（中間者）','example.com'],scen:[
+    {name:'HSTS なし（SSL ストリップ）',bad:true,steps:[
+      {f:0,t:1,l:'http://example.com へ',d:'利用者がアドレスバーに「example.com」とだけ入力。最初の通信は HTTP で、暗号化されていない',bad:true},
+      {f:1,t:2,l:'HTTPS で中継',d:'攻撃者はサーバとは HTTPS で通信する。サーバからは普通の利用者に見える',bad:true},
+      {f:2,t:1,l:'HTTPS の応答'},
+      {f:1,t:0,l:'HTTP のまま返す',d:'ページ内のリンクも https を http に書き換えて返す',bad:true,ask:{q:'このあと利用者がログイン画面に入力したパスワードはどうなる？',o:['攻撃者に平文で見られる','TLS で守られる','サーバに届かない'],a:0}},
+      {note:'アドレスバーは http のまま。利用者が気づかなければ、すべて読まれる',bad:true}]},
+    {name:'HSTS あり',steps:[
+      {note:'以前の HTTPS の接続で Strict-Transport-Security ヘッダを受け取り、ブラウザが「example.com は HTTPS 専用」と覚えている'},
+      {f:0,t:2,l:'最初から HTTPS で接続',tag:'TLS',d:'利用者が http と入力しても、ブラウザが自分で https に切り替える',ask:{q:'HSTS を覚えたブラウザに「http://example.com」と入力すると？',o:['そのまま HTTP で送る','ブラウザが自動で HTTPS に切り替える','エラーになり何もできない'],a:1}},
+      {note:'HTTP の通信が発生しないので、攻撃者が HTTP に引きずり下ろす隙がない'},
+      {note:'残る弱点：一度も訪れたことがないサイトへの最初の1回。ブラウザに組み込まれた一覧（HSTS プリロード）で補う'}]}
+  ]}
+};
+function initSeq(box){
+  var cfg=SEQS[box.getAttribute('data-seq')];if(!cfg)return;
+  var si=0,shown=0;
+  var tabs=el('div','tabs'),head=el('div','shead'),lanes=el('div','slanes'),info=el('div','sinfo'),ctl=el('div','ctl');
+  var prev=el('button','btn','◀ 戻る'),next=el('button','btn pri','次へ ▶'),all=el('button','btn','すべて表示'),reset=el('button','btn','最初から'),cnt=el('span','counter');
+  [prev,next,all,reset,cnt].forEach(function(x){ctl.appendChild(x);});
+  var predictOn=sget('predict',true),answered={},fb='';
+  if(cfg.scen.some(function(s){return s.steps.some(function(x){return !!x.ask;});})){
+    var ptog=el('label','predtoggle','<input type="checkbox"'+(predictOn?' checked':'')+'>予想しながら進める');
+    ctl.insertBefore(ptog,cnt);
+    $('input',ptog).addEventListener('change',function(e){predictOn=e.target.checked;sset('predict',predictOn);});
+  }
+  if(cfg.scen.length>1){cfg.scen.forEach(function(s,i){var b=el('button',s.bad?'bad':'',esc(s.name));b.addEventListener('click',function(){si=i;shown=0;answered={};render();});tabs.appendChild(b);});box.appendChild(tabs);}
+  [head,lanes,info,ctl].forEach(function(x){box.appendChild(x);});
+  function sc(){return cfg.scen[si];}
+  function acts(){return sc().actors||cfg.actors;}
+  function plain(a){return a.replace(/<br>/g,'');}
+  function row(s,n,cur){
+    var r=el('div','srow'+(s.bad?' bad':'')+(cur?' cur':''));
+    if(s.note){r.appendChild(el('div','snote-in',esc(s.note)));return r;}
+    r.appendChild(el('div','slab',(s.tag?'<span class="stag">'+esc(s.tag)+'</span>':'')+'<b>'+esc(s.l)+'</b>'));
+    var tr=el('div','strack'),a=el('div','sarrow'),from=Math.min(s.f,s.t),to=Math.max(s.f,s.t);
+    a.className+=(s.t>s.f?' r':' l');a.style.left=((from+0.5)/n*100)+'%';a.style.width=((to-from)/n*100)+'%';tr.appendChild(a);r.appendChild(tr);
+    if(s.d)r.appendChild(el('div','sdesc','<span>'+esc(s.d)+'</span>'));
+    return r;
+  }
+  function askStep(s){
+    var key=si+':'+shown;info.innerHTML='';var w=el('div','pred');
+    w.appendChild(el('div','pq2','予想してみよう：'+esc(s.ask.q)));
+    var po=el('div','popts');
+    s.ask.o.forEach(function(t,i){var b=el('button','opt',esc(t));b.addEventListener('click',function(){answered[key]=true;fb=i===s.ask.a?'<span style="color:var(--ok);font-weight:800">予想どおり！</span> ':'<span style="color:var(--ng);font-weight:800">予想と違った（正解は「'+esc(s.ask.o[s.ask.a])+'」）</span> ';shown++;render();});po.appendChild(b);});
+    w.appendChild(po);info.appendChild(w);next.disabled=true;
+  }
+  function render(){
+    var A=acts(),n=A.length,st=sc().steps;
+    $$('button',tabs).forEach(function(b,i){b.setAttribute('aria-pressed',i===si?'true':'false');});
+    head.innerHTML='';head.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
+    A.forEach(function(a){head.appendChild(el('div','sactor'+(a.indexOf('攻撃者')>=0?' bad':''),a));});
+    lanes.innerHTML='';
+    for(var i=0;i<n;i++){var ln=el('div','sline');ln.style.left=((i+0.5)/n*100)+'%';lanes.appendChild(ln);}
+    for(var k=0;k<shown;k++){lanes.appendChild(row(st[k],n,k===shown-1));}
+    cnt.textContent=shown+' / '+st.length;
+    prev.disabled=shown===0;next.disabled=shown===st.length;all.disabled=next.disabled;reset.disabled=shown===0;
+    if(shown===0){info.textContent='「次へ」を押すと、やり取りが1つずつ進む。';}
+    else{var s=st[shown-1];info.innerHTML=fb+(s.note?'<strong>'+esc(s.note)+'</strong>':'<strong>'+esc(plain(A[s.f]))+' → '+esc(plain(A[s.t]))+'：'+esc(s.l)+'</strong>'+(s.d?'<br>'+esc(s.d):''));}
+    fb='';
+  }
+  prev.addEventListener('click',function(){if(shown>0){shown--;render();}});
+  next.addEventListener('click',function(){var st=sc().steps;if(shown>=st.length)return;var s=st[shown];if(predictOn&&s.ask&&!answered[si+':'+shown]){askStep(s);return;}shown++;render();});
+  all.addEventListener('click',function(){shown=sc().steps.length;render();});
+  reset.addEventListener('click',function(){shown=0;answered={};render();});
+  render();
+}
+$$('.seqx').forEach(initSeq);
+
+/* ---------- quizzes ---------- */
+var scored=$$('.quiz').filter(function(q){return !q.classList.contains('mini')&&!q.classList.contains('write');});
+var firstTry={};
+function recordQuiz(qz,right){
+  var i=scored.indexOf(qz);if(i<0||firstTry.hasOwnProperty(i))return;
+  firstTry[i]=right;var keys=Object.keys(firstTry);
+  if(keys.length===scored.length){var s=keys.filter(function(k){return firstTry[k];}).length,t=scored.length;LOG.last={s:s,t:t,d:TODAY};if(!LOG.best||s>LOG.best.s)LOG.best={s:s,t:t,d:TODAY};sset('log',LOG);renderLog();}
+}
+$$('.quiz').forEach(function(qz){
+  var exp=$('.qexp',qz),res=$('.qres',qz);
+  if(qz.classList.contains('write')){
+    var ta=$('textarea',qz),btn=$('.reveal',qz);
+    ta.addEventListener('input',function(){btn.disabled=ta.value.replace(/\s/g,'').length<10;});
+    btn.addEventListener('click',function(){exp.hidden=false;btn.disabled=true;btn.textContent='自分の答えと比べてみよう';});
+    var rb=$$('.rubric input',qz),rr=$('.rbres',qz);
+    rb.forEach(function(c){c.addEventListener('change',function(){var n=rb.filter(function(x){return x.checked;}).length;rr.textContent=n===rb.length?'採点ポイントをすべて押さえている':'採点ポイント '+n+' / '+rb.length+'。足りない要素を解説で確認しよう';});});
+    return;
+  }
+  var ans=qz.getAttribute('data-ans'),opts=$$('.opt',qz),answered=false;
+  var retry=el('button','btn','もう一度解く');retry.style.marginTop='8px';retry.hidden=true;qz.appendChild(retry);
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    if(answered)return;answered=true;
+    var right=o.getAttribute('data-k')===ans;recordQuiz(qz,right);
+    opts.forEach(function(x){x.disabled=true;if(x.getAttribute('data-k')===ans)x.classList.add('ok');});
+    if(!right)o.classList.add('ng');
+    res.hidden=false;res.className='qres '+(right?'ok':'ng');res.textContent=right?'正解！':'不正解。正解は '+ans;exp.hidden=false;retry.hidden=false;
+  });});
+  retry.addEventListener('click',function(){answered=false;opts.forEach(function(x){x.disabled=false;x.classList.remove('ok','ng');});res.hidden=true;exp.hidden=true;retry.hidden=true;});
+});
+
+/* ---------- checklist ---------- */
+function updateCk(){$$('.ck').forEach(function(ck){var cbs=$$('input[type=checkbox]',ck),n=cbs.filter(function(c){return c.checked;}).length;$('.cnt',ck).textContent=n+' / '+cbs.length;$('.bar i',ck).style.width=(cbs.length?n/cbs.length*100:0)+'%';});renderLog();}
+$$('.ck input[type=checkbox]').forEach(function(cb){var id=cb.getAttribute('data-id');cb.checked=!!sget('chk:'+id,false);cb.addEventListener('change',function(){sset('chk:'+id,cb.checked);updateCk();});});
+updateCk();
+
+})();
+</script>
+</body>
+</html>
